@@ -8,6 +8,6 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 
 add_subdirectory(vendored/SDL EXCLUDE_FROM_ALL)
 
-add_executable(rasterizer main.c rasterizer.h rasterizer.c)
+add_executable(rasterizer main.c)
 
 target_link_libraries(rasterizer PRIVATE SDL3::SDL3)
