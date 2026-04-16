@@ -7,8 +7,11 @@
 #define HEIGHT 512
 
 
-int SDL_main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
     // if no input file is given throw an error
+
+    printf("placeholder");
+
     if (argc <= 1) {
         return 1;
     }
