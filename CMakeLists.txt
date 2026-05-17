@@ -1,13 +1,12 @@
+# https://cmake.org/cmake/help/latest/guide/tutorial
+
 cmake_minimum_required(VERSION 3.31)
 project(rasterizer)
 
+# cmake config
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})  # all generated executables will be here
 set(CMAKE_C_STANDARD 23)
+set(CMAKE_C_STANDARD_REQUIRED ON)
 
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
-
-add_subdirectory(vendored/SDL EXCLUDE_FROM_ALL)
-
-add_executable(rasterizer main.c)
-
-target_link_libraries(rasterizer PRIVATE SDL3::SDL3)
+add_subdirectory(vendored)
+add_subdirectory(src)
