@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
 #include <SDL3/SDL.h>
 
 #define WIDTH 1024
@@ -6,10 +8,24 @@
 
 
 int main(int argc, char *argv[]) {
-    SDL_Log("%s", "Hello World");
+    // initialize SDL
+    SDL_Init(SDL_INIT_VIDEO);
 
-    // https://wiki.libsdl.org/SDL3/Tutorials
-    // TODO: create everything
+    // create window to render to
+    SDL_Window* win = SDL_CreateWindow("Rasterizer", WIDTH, HEIGHT, 0);
+    if (win == nullptr) {
+        fprintf(stderr, "Error initializing window %s", SDL_GetError());
+        SDL_Quit();
+        return 1;
+    }
+
+    SDL_Renderer* renderer = SDL_CreateRenderer(win, NULL);  // create renderer for new window
+    if (renderer == nullptr) {
+        fprintf(stderr, "Error initializing renderer %s", SDL_GetError());
+        SDL_DestroyWindow(win);  // destroy window
+        SDL_Quit();
+        return 1;
+    }
 
     return 0;
 }
