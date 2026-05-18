@@ -7,7 +7,7 @@
 #define HEIGHT 512
 
 
-int main(int argc, char *argv[]) {
+int main(int argc, char argv[]) {
     // initialize SDL
     SDL_Init(SDL_INIT_VIDEO);
 
@@ -36,7 +36,23 @@ int main(int argc, char *argv[]) {
                 quit = true;
             }
         }
+
+        // clear window and set background color to black
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_RenderClear(renderer);
+
+        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+        SDL_FRect testRectangle = {200, 200, 200, 200};
+        SDL_RenderFillRect(renderer, &testRectangle);
+
+        // render current frame
+        SDL_RenderPresent(renderer);
     }
+
+    // cleanup window and renderer and quit SDL
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(win);
+    SDL_Quit();
 
     return 0;
 }
