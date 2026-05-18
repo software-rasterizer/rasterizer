@@ -27,5 +27,16 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    bool quit = false;
+    SDL_Event event;
+
+    while (!quit) {
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_EVENT_QUIT) {
+                quit = true;
+            }
+        }
+    }
+
     return 0;
 }
