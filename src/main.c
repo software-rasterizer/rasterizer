@@ -35,8 +35,19 @@ int main(int argc, char **argv) {
         return 1;
     }
 
+    SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
+    Display* display = getDisplay();
+
+    // TODO: remove this once actual content
+    for (int i = 0; i < RASTERIZER_HEIGHT; i++) {
+        for (int j = 0; j < RASTERIZER_WIDTH; j++) {
+            display->display[i][j] = 0xFF00FFFF;
+        }
+    }
+
     bool quit = false;
     SDL_Event event;
+
 
     while (!quit) {
         while (SDL_PollEvent(&event)) {
@@ -45,15 +56,15 @@ int main(int argc, char **argv) {
             }
         }
 
-        // clear window and set background color to black
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        // clear window
         SDL_RenderClear(renderer);
 
-        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
-        renderRectangle(200, 200, 200, 200, renderer);
+        SDL_UpdateTexture(screenTexture, nullptr, display, RASTERIZER_WIDTH * 4);
+        SDL_RenderTexture(renderer, screenTexture, nullptr, nullptr);
 
         // render current frame
         SDL_RenderPresent(renderer);
+        SDL_Delay(16);  // 16ms => 60fps
     }
 
     // cleanup window and renderer and quit SDL
