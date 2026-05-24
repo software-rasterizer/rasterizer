@@ -2,34 +2,35 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <SDL3/SDL.h>
+#include "rasterizer.h"
 
 #define WIDTH 1024
 #define HEIGHT 512
 
 
 // test function
-void renderRectangle(float x, float y, float width, float height, SDL_Renderer* renderer) {
+void renderRectangle(float x, float y, float width, float height, SDL_Renderer *renderer) {
     SDL_FRect testRectangle = {x, y, width, height};
     SDL_RenderFillRect(renderer, &testRectangle);
 }
 
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
     // initialize SDL
     SDL_Init(SDL_INIT_VIDEO);
 
     // create window to render to
-    SDL_Window* win = SDL_CreateWindow("Rasterizer", WIDTH, HEIGHT, 0);
+    SDL_Window *win = SDL_CreateWindow("Rasterizer", WIDTH, HEIGHT, 0);
     if (win == nullptr) {
         fprintf(stderr, "Error initializing window %s", SDL_GetError());
         SDL_Quit();
         return 1;
     }
 
-    SDL_Renderer* renderer = SDL_CreateRenderer(win, nullptr);  // create renderer for new window
+    SDL_Renderer *renderer = SDL_CreateRenderer(win, nullptr); // create renderer for new window
     if (renderer == nullptr) {
         fprintf(stderr, "Error initializing renderer %s", SDL_GetError());
-        SDL_DestroyWindow(win);  // destroy window
+        SDL_DestroyWindow(win); // destroy window
         SDL_Quit();
         return 1;
     }
