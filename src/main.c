@@ -41,7 +41,22 @@ int main(int argc, char **argv) {
     // TODO: remove this once actual content
     for (int i = 0; i < RASTERIZER_HEIGHT; i++) {
         for (int j = 0; j < RASTERIZER_WIDTH; j++) {
-            display->display[i][j] = 0xFF00FFFF;
+            switch (i / 8 % 3) {
+                case 0:
+                    display->display[i][j] = 0xFF0000FF;
+                    break;
+                case 1:
+                    display->display[i][j] = 0x00FF00FF;
+                    break;
+                case 2:
+                    display->display[i][j] = 0x0000FFFF;
+                    break;
+                default:
+                    printf("%d\n", j % 3);
+                    display->display[i][j] = 0xFF00FFFF;
+                    break;
+            }
+
         }
     }
 
