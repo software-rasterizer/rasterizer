@@ -4,6 +4,7 @@
 #include <SDL3/SDL.h>
 #include "display.h"
 #include "rasterizer.h"
+#include "line.h"
 
 #define WIDTH 1024
 #define HEIGHT 512
@@ -39,29 +40,11 @@ int main(int argc, char **argv) {
     SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
     Display* display = getDisplay();
 
-    for (int i = 0; i < RASTERIZER_HEIGHT; i++) {
-        for (int j = 0; j < RASTERIZER_WIDTH; j++) {
-            switch (i / 8 % 3) {
-                case 0:
-                    put_pixel(j, i, 255, 0, 0, 255, display);
-                    break;
-                case 1:
-                    put_pixel(j, i, 0, 255, 0, 255, display);
-                    break;
-                case 2:
-                    put_pixel(j, i, 0, 0, 255, 255, display);
-                    break;
-                default:
-                    put_pixel(j, i, 255, 0, 255, 255, display);
-                    break;
-            }
-
-        }
-    }
+    draw_line(0, 0, 1024, 512, display);
+    draw_line(512, 256, 0, 512, display);
 
     bool quit = false;
     SDL_Event event;
-
 
     while (!quit) {
         while (SDL_PollEvent(&event)) {
