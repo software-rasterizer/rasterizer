@@ -43,17 +43,16 @@ int main(int argc, char **argv) {
         for (int j = 0; j < RASTERIZER_WIDTH; j++) {
             switch (i / 8 % 3) {
                 case 0:
-                    display->display[i][j] = 0xFF0000FF;
+                    put_pixel(j, i, 255, 0, 0, 255, display);
                     break;
                 case 1:
-                    display->display[i][j] = 0x00FF00FF;
+                    put_pixel(j, i, 0, 255, 0, 255, display);
                     break;
                 case 2:
-                    display->display[i][j] = 0x0000FFFF;
+                    put_pixel(j, i, 0, 0, 255, 255, display);
                     break;
                 default:
-                    printf("%d\n", j % 3);
-                    display->display[i][j] = 0xFF00FFFF;
+                    put_pixel(j, i, 255, 0, 255, 255, display);
                     break;
             }
 
