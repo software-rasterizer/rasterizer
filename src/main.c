@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <SDL3/SDL.h>
+#include "display.h"
 #include "rasterizer.h"
 
 #define WIDTH 1024
@@ -38,7 +39,6 @@ int main(int argc, char **argv) {
     SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
     Display* display = getDisplay();
 
-    // TODO: remove this once actual content
     for (int i = 0; i < RASTERIZER_HEIGHT; i++) {
         for (int j = 0; j < RASTERIZER_WIDTH; j++) {
             switch (i / 8 % 3) {
