@@ -31,5 +31,25 @@ void draw_line(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, Display* disp
 }
 
 void draw_multi_line(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, Display* display, uint8_t width) {
+    // draw half on top and half on bottom
+    if (width - 1 <= 0) {
+        return;
+    }
 
+    uint8_t tl = 0;
+    uint8_t bl = 0;
+
+    if (width % 2 == 0) {
+        tl = bl = width / 2;
+    } else {
+        tl = (width + 1) / 2;
+        bl = (width - 1) / 2;
+    }
+
+    for (int i = 0; i < tl; i++) {
+        draw_line(x0 + i, y0, x1 + i, y1, display);
+    }
+    for (int i = 0; i < bl; i++) {
+        draw_line(x0 - i, y0, x1 - i, y1, display);
+    }
 }
