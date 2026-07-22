@@ -37,12 +37,12 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
-    Display* display = getDisplay();
+    SDL_Texture *screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
+    Display *display = getDisplay();
 
-    Point2D point1 = {.x = 0,.y = 0};
-    Point2D point2 = {.x = 1024,.y = 256};
-    draw_line(&point1, &point2,  display);
+    Point2D point1 = {.x = 0, .y = 0};
+    Point2D point2 = {.x = 1024, .y = 256};
+    draw_line(point1, point2, display);
 
     bool quit = false;
     SDL_Event event;
@@ -62,7 +62,7 @@ int main(int argc, char **argv) {
 
         // render current frame
         SDL_RenderPresent(renderer);
-        SDL_Delay(16);  // 16ms => 60fps
+        SDL_Delay(16); // 16ms => 60fps
     }
 
     // cleanup window and renderer and quit SDL
