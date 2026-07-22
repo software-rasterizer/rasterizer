@@ -1,36 +1,38 @@
 #include <stdlib.h>
 
 #include "display.h"
+#include "line.h"
 
 
-void draw_line(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, Display* display) {
-    int16_t dx = abs(x1 - x0);  // delta x, positive
-    int8_t sx = x0 < x1 ? 1 : -1;  //
-    int16_t dy = -abs(y1 - y0);  // delta y, negative
-    int8_t sy = y0 < y1 ? 1 : -1;
+void draw_line(Point2D *p1, Point2D *p2, Display *display) {
+    int16_t dx = abs(p2->x - p1->x);  // delta x, positive
+    int8_t sx = p1->x < p2->x ? 1 : -1;  //
+    int16_t dy = -abs(p2->y - p1->y);  // delta y, negative
+    int8_t sy = p1->y < p2->y ? 1 : -1;
     int16_t error = dx + dy;
 
     while (true) {
-        if (x0 < RASTERIZER_WIDTH && x0 > 0 && y0 < RASTERIZER_HEIGHT && y0 > 0) {
-            put_pixel(x0, y0, 255, 0, 0, 255, display);
+        if (p1->x < RASTERIZER_WIDTH && p1->x > 0 && p1->y < RASTERIZER_HEIGHT && p1->y > 0) {
+            put_pixel(p1->x, p1->y, 255, 0, 0, 255, display);
         }
 
         int32_t e2 = 2 * error;
 
         if (e2 >= dy) {
-            if (x0 == x1) break;
+            if (p1->x == p2->x) break;
             error += dy;
-            x0 += sx;
+            p1->x += sx;
         }
         if (e2 <= dx) {
-            if (y0 == y1) break;
+            if (p1->y == p2->y) break;
             error += dx;
-            y0 += sy;
+            p1->y += sy;
         }
     }
 }
 
-void draw_multi_line(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, Display* display, uint8_t width) {
+
+void draw_multi_line(Point2D *p1, Point2D *p2, Display* display, uint8_t width) {
     // draw half on top and half on bottom
     if (width - 1 <= 0) {
         return;
@@ -46,10 +48,17 @@ void draw_multi_line(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, Display
         bl = (width - 1) / 2;
     }
 
+    // top lines
     for (int i = 0; i < tl; i++) {
-        draw_line(x0 + i, y0, x1 + i, y1, display);
+        Point2D newP1 = { .x = p1->x + i, .y = p1->y };
+        Point2D newP2 = { .x = p2->x + i, .y = p2->y };
+        draw_line(&newP1, &newP2, display);
     }
+
+    // bottom lines
     for (int i = 0; i < bl; i++) {
-        draw_line(x0 - i, y0, x1 - i, y1, display);
+        Point2D newP1 = { .x = p1->x - i, .y = p1->y };
+        Point2D newP2 = { .x = p2->x - i, .y = p2->y };
+        draw_line(&newP1, &newP2, display);
     }
 }

@@ -40,9 +40,9 @@ int main(int argc, char **argv) {
     SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
     Display* display = getDisplay();
 
-    draw_line(0, 0, 1024, 256,  display);
-    draw_line(0, 256, 256, 512, display);
-    draw_multi_line(0, 256, 256, 512, display, 20);
+    Point2D point1 = {.x = 0,.y = 0};
+    Point2D point2 = {.x = 1024,.y = 256};
+    draw_line(&point1, &point2,  display);
 
     bool quit = false;
     SDL_Event event;
