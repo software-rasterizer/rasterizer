@@ -52,13 +52,13 @@ void draw_multi_line(Point2D p1, Point2D p2, Display *display, uint8_t width) {
     for (int i = 0; i < tl; i++) {
         Point2D newP1 = {.x = p1.x + i, .y = p1.y};
         Point2D newP2 = {.x = p2.x + i, .y = p2.y};
-        draw_line(&newP1, &newP2, display);
+        draw_line(newP1, newP2, display);
     }
 
     // bottom lines
     for (int i = 0; i < bl; i++) {
         Point2D newP1 = {.x = p1.x - i, .y = p1.y};
         Point2D newP2 = {.x = p2.x - i, .y = p2.y};
-        draw_line(&newP1, &newP2, display);
+        draw_line(newP1, newP2, display);
     }
 }
