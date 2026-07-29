@@ -11,7 +11,7 @@ Display* getDisplay() {
     return &g.display;
 }
 
-void put_pixel(uint16_t x, uint16_t y, uint8_t r, uint8_t g, uint8_t b, uint8_t a, Display* display) {
+void put_pixel(const uint16_t x, const uint16_t y, const uint8_t r, const uint8_t g, const uint8_t b, const uint8_t a, Display* display) {
     if (x > RASTERIZER_WIDTH || x < 0) {
         return;
     }

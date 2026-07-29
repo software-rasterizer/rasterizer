@@ -5,10 +5,10 @@
 
 
 void draw_line(Point2D p1, Point2D p2, Display *display) {
-    int16_t dx = abs(p2.x - p1.x); // delta x, positive
-    int8_t sx = p1.x < p2.x ? 1 : -1; //
-    int16_t dy = -abs(p2.y - p1.y); // delta y, negative
-    int8_t sy = p1.y < p2.y ? 1 : -1;
+    const int16_t dx = abs(p2.x - p1.x); // delta x, positive
+    const int8_t sx = p1.x < p2.x ? 1 : -1; //
+    const int16_t dy = -abs(p2.y - p1.y); // delta y, negative
+    const int8_t sy = p1.y < p2.y ? 1 : -1;
     int16_t error = dx + dy;
 
     while (true) {
@@ -16,7 +16,7 @@ void draw_line(Point2D p1, Point2D p2, Display *display) {
             put_pixel(p1.x, p1.y, 255, 0, 0, 255, display);
         }
 
-        int32_t e2 = 2 * error;
+        const int32_t e2 = 2 * error;
 
         if (e2 >= dy) {
             if (p1.x == p2.x) break;
@@ -50,15 +50,15 @@ void draw_multi_line(Point2D p1, Point2D p2, Display *display, uint8_t width) {
 
     // top lines
     for (int i = 0; i < tl; i++) {
-        Point2D newP1 = {.x = p1.x + i, .y = p1.y};
-        Point2D newP2 = {.x = p2.x + i, .y = p2.y};
+        const Point2D newP1 = {.x = p1.x + i, .y = p1.y};
+        const Point2D newP2 = {.x = p2.x + i, .y = p2.y};
         draw_line(newP1, newP2, display);
     }
 
     // bottom lines
     for (int i = 0; i < bl; i++) {
-        Point2D newP1 = {.x = p1.x - i, .y = p1.y};
-        Point2D newP2 = {.x = p2.x - i, .y = p2.y};
+        const Point2D newP1 = {.x = p1.x - i, .y = p1.y};
+        const Point2D newP2 = {.x = p2.x - i, .y = p2.y};
         draw_line(newP1, newP2, display);
     }
 }
