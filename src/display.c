@@ -5,7 +5,6 @@ struct {
     Display display;
 } g;
 
-
 // returns pointer to display
 Display* getDisplay() {
     return &g.display;
@@ -19,6 +18,6 @@ void put_pixel(const uint16_t x, const uint16_t y, const uint8_t r, const uint8_
         return;
     }
 
-    uint32_t color = r << 24 | g << 16 | b << 8 | a;
+    const uint32_t color = r << 24 | g << 16 | b << 8 | a;
     display->display[y][x] = color;
 }

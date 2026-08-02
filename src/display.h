@@ -1,12 +1,7 @@
 #pragma once
 
 #include <stdint.h>
-#include "rasterizer.h"
-
-typedef struct {
-    uint32_t display[RASTERIZER_HEIGHT][RASTERIZER_WIDTH];  // colors will be stored as hex, i.e. 0xFFFFFFFF; the last FF is opacity (FF = 100% visible, 00 = transparent)
-} Display;
-
+#include "types.h"
 
 Display* getDisplay();
 
