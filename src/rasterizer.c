@@ -1,4 +1,5 @@
 #include "display.h"
+#include "math.h"
 #include "rasterizer.h"
 
 
