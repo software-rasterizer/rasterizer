@@ -4,17 +4,9 @@
 #include <SDL3/SDL.h>
 #include "display.h"
 #include "rasterizer.h"
-#include "line.h"
 
 #define WIDTH 1024
 #define HEIGHT 512
-
-
-// test function
-void renderRectangle(float x, float y, float width, float height, SDL_Renderer *renderer) {
-    SDL_FRect testRectangle = {x, y, width, height};
-    SDL_RenderFillRect(renderer, &testRectangle);
-}
 
 
 int main(int argc, char **argv) {
@@ -40,9 +32,15 @@ int main(int argc, char **argv) {
     SDL_Texture *screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
     Display *display = getDisplay();
 
-    Point2D point1 = {.x = 0, .y = 0};
-    Point2D point2 = {.x = 1024, .y = 256};
-    draw_line(point1, point2, display);
+    Point2D p1 = { 200, 200 };
+    Point2D p2 = { 200, 400 };
+    Point2D p3 = { 400, 400 };
+    render_triangle(p1, p2, p3, display);
+
+    Point2D p4 = { 200, 200 };
+    Point2D p5 = { 400, 200 };
+    Point2D p6 = { 400, 400 };
+    render_triangle(p4, p5, p6, display);
 
     bool quit = false;
     SDL_Event event;
