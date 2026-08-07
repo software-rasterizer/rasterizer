@@ -11,9 +11,9 @@ uint32_t min(const uint32_t n1, const uint32_t n2) {
 // max of 2 numbers
 uint32_t max(const uint32_t n1, const uint32_t n2) {
     if (n1 > n2) {
-        return n2;
+        return n1;
     }
-    return n1;
+    return n2;
 }
 
 // crappy implementation for 3 numbers
