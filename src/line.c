@@ -13,7 +13,7 @@ void draw_line(Point2D p1, Point2D p2, Display *display) {
 
     while (true) {
         if (p1.x < RASTERIZER_WIDTH && p1.x > 0 && p1.y < RASTERIZER_HEIGHT && p1.y > 0) {
-            put_pixel(p1.x, p1.y, 255, 0, 0, 255, display);
+            put_pixel((Pixel){ p1.x, p1.y, 255, 0, 0, 255 }, display);
         }
 
         const int32_t e2 = 2 * error;

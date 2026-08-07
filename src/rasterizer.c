@@ -43,7 +43,7 @@ void render_triangle(Point2D p1, Point2D p2, Point2D p3, Display* display) {
             int64_t w2 = dot_product(p1, p2, p);
 
             if (w0 >= 0 && w1 >= 0 && w2 >= 0) {
-                put_pixel(x, y, 255,  255, 0, 255, display);
+                put_pixel((Pixel){ x, y, 255, 255, 0, 255 }, display);
             }
         }
     }

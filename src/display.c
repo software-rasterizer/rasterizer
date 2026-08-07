@@ -10,14 +10,14 @@ Display* getDisplay() {
     return &g.display;
 }
 
-void put_pixel(const uint16_t x, const uint16_t y, const uint8_t r, const uint8_t g, const uint8_t b, const uint8_t a, Display* display) {
-    if (x > RASTERIZER_WIDTH || x < 0) {
+void put_pixel(const Pixel p, Display* display) {
+    if (p.x > RASTERIZER_WIDTH || p.x < 0) {
         return;
     }
-    if (y > RASTERIZER_HEIGHT || y < 0) {
+    if (p.y > RASTERIZER_HEIGHT || p.y < 0) {
         return;
     }
 
-    const uint32_t color = r << 24 | g << 16 | b << 8 | a;
-    display->display[y][x] = color;
+    const uint32_t color = p.r << 24 | p.g << 16 | p.b << 8 | p.a;
+    display->display[p.y][p.x] = color;
 }

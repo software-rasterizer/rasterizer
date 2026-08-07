@@ -1,6 +1,5 @@
 #pragma once
 
-#include <stdint.h>
 #include "types.h"
 
 void draw_line(Point2D p1, Point2D p2, Display* display);
