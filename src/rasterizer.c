@@ -1,5 +1,3 @@
-#include <stdio.h>
-
 #include "display.h"
 #include "gmath.h"
 #include "math.h"
@@ -16,7 +14,8 @@ void render_triangle(Pixel a, Pixel b, Pixel c, Display* display) {
 
     // calculate area; division by 2 unnecessary
     int64_t area = cross_product(a.pos, b.pos, c.pos);
-    if (area < 0) { // change to CCW
+    // ensure this is CCW for Pineda's to work
+    if (area < 0) {
         const Point2D temp = b.pos;
         b.pos = c.pos;
         c.pos = temp;
@@ -28,18 +27,18 @@ void render_triangle(Pixel a, Pixel b, Pixel c, Display* display) {
         for (uint16_t x = minX; x <= maxX; x++) {
             Point2D p = { x, y };
 
-            int64_t w0 = cross_product(b.pos, c.pos, p);
-            int64_t w1 = cross_product(c.pos, a.pos, p);
-            int64_t w2 = cross_product(a.pos, b.pos, p);
+            // barycentric coordinates
+            double u;
+            double v;
+            double w;
+            barycentric((Point2D){x, y}, a.pos, b.pos, c.pos, &u, &v, &w);
 
-            if (w0 >= 0 && w1 >= 0 && w2 >= 0) {
-                // barycentric coordinates
-                double u;
-                double v;
-                double w;
-                barycentric((Point2D){x, y}, a.pos, b.pos, c.pos, &u, &v, &w);
+            if (u >= 0 && v >= 0 && w >= 0) {
+                uint8_t rVal = (uint8_t)(u * a.color.r + v * b.color.r + w * c.color.r);
+                uint8_t gVal = (uint8_t)(u * a.color.g + v * b.color.g + w * c.color.g);
+                uint8_t bVal = (uint8_t)(u * a.color.b + v * b.color.b + w * c.color.b);
 
-                put_pixel((Pixel){ x, y, 255, 255, 0, 255 }, display);
+                put_pixel((Pixel){ x, y, rVal, gVal, bVal, 255 }, display);
             }
         }
     }

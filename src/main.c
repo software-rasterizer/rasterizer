@@ -32,15 +32,10 @@ int main(int argc, char **argv) {
     SDL_Texture *screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
     Display *display = getDisplay();
 
-    Point2D p1 = { 200, 200 };
-    Point2D p2 = { 200, 400 };
-    Point2D p3 = { 400, 400 };
+    Pixel p1 = { 196, 96, 255, 0, 0, 255 };
+    Pixel p2 = { 312, 312 , 255, 255, 0, 255};
+    Pixel p3 = { 792, 436, 255, 0, 255, 255};
     render_triangle(p1, p2, p3, display);
-
-    Point2D p4 = { 200, 200 };
-    Point2D p5 = { 400, 200 };
-    Point2D p6 = { 400, 400 };
-    render_triangle(p4, p5, p6, display);
 
     bool quit = false;
     SDL_Event event;
