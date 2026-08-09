@@ -12,3 +12,17 @@ int64_t cross_product(const Point2D a, const Point2D b, const Point2D c) {
 
     return bax * cay - bay * cax;
 }
+
+
+// calculate barycentric coordinates based on
+void barycentric(Point2D p, Point2D a, Point2D b, Point2D c, double* u, double* v, double* w) {
+    int64_t area_abc = cross_product(a, b, c);
+    int64_t area_pbc = cross_product(p, b, c);
+    int64_t area_pca = cross_product(p, c, a);
+    int64_t area_pab = cross_product(p, a, b);
+
+    double inverseArea = 1 / (double) area_abc;
+    *u = area_pbc * inverseArea;
+    *v = area_pca * inverseArea;
+    *w = area_pab * inverseArea;
+}

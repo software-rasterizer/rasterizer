@@ -33,6 +33,12 @@ void render_triangle(Point2D a, Point2D b, Point2D c, Display* display) {
             int64_t w2 = cross_product(a, b, p);
 
             if (w0 >= 0 && w1 >= 0 && w2 >= 0) {
+                // barycentric coordinates
+                double u;
+                double v;
+                double w;
+                barycentric((Point2D){x, y}, a, b, c, &u, &v, &w);
+
                 put_pixel((Pixel){ x, y, 255, 255, 0, 255 }, display);
             }
         }
