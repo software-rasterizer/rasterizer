@@ -15,10 +15,13 @@ typedef struct {
 } Point2D;
 
 typedef struct {
-    uint16_t x;
-    uint16_t y;
     uint8_t r;
     uint8_t g;
     uint8_t b;
     uint8_t a;
+} RGBAColor;
+
+typedef struct {
+    Point2D pos;
+    RGBAColor color;
 } Pixel;

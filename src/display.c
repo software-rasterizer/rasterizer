@@ -11,13 +11,13 @@ Display* getDisplay() {
 }
 
 void put_pixel(const Pixel p, Display* display) {
-    if (p.x > RASTERIZER_WIDTH || p.x < 0) {
+    if (p.pos.x > RASTERIZER_WIDTH || p.pos.x < 0) {
         return;
     }
-    if (p.y > RASTERIZER_HEIGHT || p.y < 0) {
+    if (p.pos.y > RASTERIZER_HEIGHT || p.pos.y < 0) {
         return;
     }
 
-    const uint32_t color = p.r << 24 | p.g << 16 | p.b << 8 | p.a;
-    display->display[p.y][p.x] = color;
+    const uint32_t color = p.color.r << 24 | p.color.g << 16 | p.color.b << 8 | p.color.a;
+    display->display[p.pos.y][p.pos.x] = color;
 }
