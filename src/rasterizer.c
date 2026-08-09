@@ -7,19 +7,19 @@
 
 
 
-void render_triangle(Point2D a, Point2D b, Point2D c, Display* display) {
+void render_triangle(Pixel a, Pixel b, Pixel c, Display* display) {
     // calculate bounding box
-    const uint16_t minX = threeMin(a.x, b.x, c.x);
-    const uint16_t minY = threeMin(a.y, b.y, c.y);
-    const uint16_t maxX = threeMax(a.x, b.x, c.x);
-    const uint16_t maxY = threeMax(a.y, b.y, c.y);
+    const uint16_t minX = threeMin(a.pos.x, b.pos.x, c.pos.x);
+    const uint16_t minY = threeMin(a.pos.y, b.pos.y, c.pos.y);
+    const uint16_t maxX = threeMax(a.pos.x, b.pos.x, c.pos.x);
+    const uint16_t maxY = threeMax(a.pos.y, b.pos.y, c.pos.y);
 
     // calculate area; division by 2 unnecessary
-    int64_t area = cross_product(a, b, c);
+    int64_t area = cross_product(a.pos, b.pos, c.pos);
     if (area < 0) { // change to CCW
-        Point2D temp = b;
-        b = c;
-        c = temp;
+        const Point2D temp = b.pos;
+        b.pos = c.pos;
+        c.pos = temp;
         area = -area;
     }
     if (area == 0) return;  // invalid/empty triangle
@@ -28,16 +28,16 @@ void render_triangle(Point2D a, Point2D b, Point2D c, Display* display) {
         for (uint16_t x = minX; x <= maxX; x++) {
             Point2D p = { x, y };
 
-            int64_t w0 = cross_product(b, c, p);
-            int64_t w1 = cross_product(c, a, p);
-            int64_t w2 = cross_product(a, b, p);
+            int64_t w0 = cross_product(b.pos, c.pos, p);
+            int64_t w1 = cross_product(c.pos, a.pos, p);
+            int64_t w2 = cross_product(a.pos, b.pos, p);
 
             if (w0 >= 0 && w1 >= 0 && w2 >= 0) {
                 // barycentric coordinates
                 double u;
                 double v;
                 double w;
-                barycentric((Point2D){x, y}, a, b, c, &u, &v, &w);
+                barycentric((Point2D){x, y}, a.pos, b.pos, c.pos, &u, &v, &w);
 
                 put_pixel((Pixel){ x, y, 255, 255, 0, 255 }, display);
             }

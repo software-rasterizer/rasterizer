@@ -2,4 +2,4 @@
 
 #include "types.h"
 
-void render_triangle(Point2D a, Point2D b, Point2D c, Display *display);
+void render_triangle(Pixel a, Pixel b, Pixel c, Display* display);
