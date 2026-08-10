@@ -1,6 +1,5 @@
 #include "gmath.h"
 
-
 // calculates whether c is on right or left of a <-> b
 // left -> c > 0; right -> c < 0; on line -> c = 0
 // the result of this is 2 * area
@@ -26,3 +25,12 @@ void barycentric(Point2D p, Point2D a, Point2D b, Point2D c, double* u, double* 
     *v = area_pca * inverseArea;
     *w = area_pab * inverseArea;
 }
+
+
+bool is_top_left(Point2D a, Point2D b, bool clockwise) {
+    bool isTopEdge = a.y == b.y && clockwise ? b.x > a.x : b.x < a.x; // same y, b right of a
+    bool isLeftEdge = clockwise ? b.y > a.y : b.y < a.y;
+
+    return isTopEdge || isLeftEdge;
+};
+
