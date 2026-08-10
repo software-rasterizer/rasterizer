@@ -16,9 +16,9 @@ void render_triangle(Pixel a, Pixel b, Pixel c, Display* display) {
     int64_t area = cross_product(a.pos, b.pos, c.pos);
     // ensure this is CCW for Pineda's to work
     if (area < 0) {
-        const Point2D temp = b.pos;
-        b.pos = c.pos;
-        c.pos = temp;
+        const Pixel temp = b;
+        b = c;
+        c = temp;
         area = -area;
     }
     if (area == 0) return;  // invalid/empty triangle
