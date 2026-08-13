@@ -4,6 +4,8 @@
 #include <string.h>
 #include "objloader.h"
 
+// known limitation: does not support negative indices for faces
+
 
 // DO NOT CALL EXCEPT FROM PARSE_OBJ; MEMORY LEAK
 char* load_file(char* fp, size_t* sizePtr) {
@@ -219,8 +221,7 @@ void parse_face(char* current, ObjMesh* mesh, long long remaining) {
             if (face_vn < 0) printf("negative integer for face_vn");
         }
 
-        corners[corner_count] = (FaceIndex){ face_v, face_vt, face_vn };
-        corner_count++;
+        corners[corner_count++] = (FaceIndex){ face_v, face_vt, face_vn };
         current += length;
     }
 
@@ -274,7 +275,7 @@ ObjMesh parse_obj_file(char* fp) {
     const char* end = content + size; // end address
 
     while (current < end) {
-        long long remaining = end - current;
+        const long long remaining = end - current;
         char* line_end = memchr(current, '\n', remaining);
         if (!line_end) {
             line_end = content + size;
@@ -299,7 +300,7 @@ ObjMesh parse_obj_file(char* fp) {
             case 'f':
                 if (current[1] == ' ') {
                     // f
-                    parse_face(current, &mesh, remaining);
+                    parse_face(current + 2, &mesh, remaining);
                 }
                 break;
             default:

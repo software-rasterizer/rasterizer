@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <SDL3/SDL.h>
 #include "display.h"
+#include "objloader.h"
 #include "rasterizer.h"
 #include "types.h"
 
@@ -43,6 +44,10 @@ int main(int argc, char **argv) {
     Pixel p6 = { 200, 400, 255, 0, 255, 255};
     render_triangle(p5, p6, p4, display);
 
+    printf("Loading mesh\n");
+    ObjMesh loaded_mesh = parse_obj_file("./objects/eyes.obj");
+    printf("%zu %zu %zu %zu\n", loaded_mesh.pos_count, loaded_mesh.tex_count, loaded_mesh.norm_count, loaded_mesh.tri_count);
+
     bool quit = false;
     SDL_Event event;
 
@@ -68,6 +73,8 @@ int main(int argc, char **argv) {
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(win);
     SDL_Quit();
+
+    free_mesh(&loaded_mesh);
 
     return 0;
 }

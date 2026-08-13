@@ -2,5 +2,5 @@
 
 #include "types.h"
 
-// only exportable function, rest is irrelevant
+void free_mesh(ObjMesh* mesh);
 ObjMesh parse_obj_file(char* fp);
