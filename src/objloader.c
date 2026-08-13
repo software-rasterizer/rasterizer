@@ -164,11 +164,13 @@ void parse_face(char* current, ObjMesh* mesh, long long remaining) {
     char* nextLine = memchr(current, '\n', remaining); // we can always assume there's a next line
 
     FaceIndex* corners = malloc(16);
+    uint8_t corner_length = 16;
     uint8_t corner_count = 0;
 
     while (current < nextLine) {
-        if (corner_count >= 32) {
-            corners = realloc(corners, corner_count * 2);
+        if (corner_count >= corner_length) {
+            corner_length *= 2;
+            corners = realloc(corners, corner_length);
             if (corners == nullptr) {
                 fprintf(stderr, "Error reallocing for faces: %s", strerror(errno));
                 exit(1);
