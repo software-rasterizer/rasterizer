@@ -163,14 +163,18 @@ void parse_normal(char* current, ObjMesh* mesh, long long remaining) {
 void parse_face(char* current, ObjMesh* mesh, long long remaining) {
     char* nextLine = memchr(current, '\n', remaining); // we can always assume there's a next line
 
-    FaceIndex* corners = malloc(16);
-    uint8_t corner_length = 16;
-    uint8_t corner_count = 0;
+    uint16_t corner_length = 16;
+    uint16_t corner_count = 0;
+    FaceIndex* corners = malloc(corner_length * sizeof(FaceIndex));
+
+    if (corners == nullptr) {
+        fprintf(stderr, "Error allocating memory for corners: %s", strerror(errno));
+    }
 
     while (current < nextLine) {
         if (corner_count >= corner_length) {
             corner_length *= 2;
-            corners = realloc(corners, corner_length);
+            corners = realloc(corners, corner_length * sizeof(FaceIndex));
             if (corners == nullptr) {
                 fprintf(stderr, "Error reallocing for faces: %s", strerror(errno));
                 exit(1);
@@ -229,6 +233,8 @@ void parse_face(char* current, ObjMesh* mesh, long long remaining) {
         reserve_tri(mesh);
         mesh->triangles[mesh->tri_count++] = corners[i + 1];
     }
+
+    free(corners);
 }
 
 // free all data
