@@ -25,3 +25,35 @@ typedef struct {
     Point2D pos;
     RGBAColor color;
 } Pixel;
+
+
+// math structs
+typedef struct {
+    float x, y, z;
+} Vec3;
+
+typedef struct {
+    float x, y, z, w;
+} Vec4;
+
+
+// obj structs
+// use 0 as absent for v, vt, vn
+typedef struct {
+    int32_t v;
+    int32_t vt;
+    int32_t vn;
+} FaceIndex;
+
+typedef struct {
+    Vec4* positions;
+    Vec3* textureCoords;
+    Vec3* normals;
+    FaceIndex* triangles;
+
+    size_t pos_count, pos_cap;
+    size_t tex_count, tex_cap;
+    size_t norm_count, norm_cap;
+    size_t tri_count, tri_cap;
+} ObjMesh;
+
