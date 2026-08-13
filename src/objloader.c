@@ -1,11 +1,8 @@
-#include <process.h>
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "objloader.h"
-
-#include <ctype.h>
-#include <windows.gaming.input.h>
 
 
 // DO NOT CALL EXCEPT FROM PARSE_OBJ; MEMORY LEAK
@@ -96,7 +93,7 @@ void reserve_tri(ObjMesh* mesh) {
     if (mesh->tri_count == mesh->tri_cap) {
         // positions filled up, need more space
         mesh->tri_cap = mesh->tri_cap ? mesh->tri_cap * 2 : 64;
-        mesh->triangles = realloc(mesh->triangles, mesh->tri_cap * sizeof(Vec3));
+        mesh->triangles = realloc(mesh->triangles, mesh->tri_cap * sizeof(FaceIndex));
         if (mesh->triangles == nullptr) {
             // failed realloc
             fprintf(stderr, "Cant reallocate memory for triangles\n");
@@ -179,7 +176,7 @@ void parse_face(char* current, ObjMesh* mesh, long long remaining) {
         char* slash_one = memchr(current, '/', length);
         char* slash_two = nullptr;
 
-        if (slash_one == nullptr) {
+        if (slash_one != nullptr) {
             slash_two = memchr(current, '/', tokenEnd - slash_one + 1);
         }
 
@@ -197,12 +194,15 @@ void parse_face(char* current, ObjMesh* mesh, long long remaining) {
 
         if (v_end > v_start) {
             face_v = (int32_t) strtol(v_start, nullptr, 10); // 10 = base10
+            if (face_v < 0) printf("negative integer for face_v");
         }
         if (vt_start != nullptr && vt_end > vt_start) {
             face_vt = (int32_t) strtol(vt_start, nullptr, 10);
+            if (face_vt < 0) printf("negative integer for face_vt");
         }
-        if (vn_start != nullptr && vn_end > vt_start) {
+        if (vn_start != nullptr && vn_end > vn_start) {
             face_vn = (int32_t) strtol(vn_start, nullptr, 10);
+            if (face_vn < 0) printf("negative integer for face_vn");
         }
 
         corners[corner_count] = (FaceIndex){ face_v, face_vt, face_vn };
