@@ -163,10 +163,18 @@ void parse_normal(char* current, ObjMesh* mesh, long long remaining) {
 void parse_face(char* current, ObjMesh* mesh, long long remaining) {
     char* nextLine = memchr(current, '\n', remaining); // we can always assume there's a next line
 
-    FaceIndex corners[32]; // set max limit at 32
+    FaceIndex* corners = malloc(16);
     uint8_t corner_count = 0;
 
     while (current < nextLine) {
+        if (corner_count >= 32) {
+            corners = realloc(corners, corner_count * 2);
+            if (corners == nullptr) {
+                fprintf(stderr, "Error reallocing for faces: %s", strerror(errno));
+                exit(1);
+            }
+        }
+
         current += strspn(current, " "); // find index of next space
         if (current >= nextLine) break;
         const size_t length = strcspn(current, " \n");
