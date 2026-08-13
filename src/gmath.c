@@ -41,25 +41,88 @@ bool is_top_left(const Point2D a, const Point2D b, const bool clockwise) {
  * vector functions
 */
 
+Vec2 add_vec2(const Vec2 vec1, const Vec2 vec2) {
+    Vec2 v = { 0, 0 };
+    v.x = vec1.x + vec2.x;
+    v.y = vec1.y + vec2.y;
+    return v;
+}
+
+Vec3 add_vec3(const Vec3 vec1, Vec3 const vec2) {
+    Vec3 v = { 0, 0, 0 };
+    v.x = vec1.x + vec2.x;
+    v.y = vec1.y + vec2.y;
+    v.z = vec1.z + vec2.z;
+    return v;
+}
+
+Vec4 add(const Vec4 vec1, const Vec4 vec2) {
+    Vec4 v = { 0, 0, 0, 0 };
+    v.x = vec1.x + vec2.x;
+    v.y = vec1.y + vec2.y;
+    v.z = vec1.z + vec2.z;
+    v.w = vec1.w + vec2.w ? 1 : 0;
+    return v;
+}
+
+Vec2 sub_vec2(const Vec2 vec1, const Vec2 vec2) {
+    Vec2 v = { 0, 0 };
+    v.x = vec1.x - vec2.x;
+    v.y = vec1.y - vec2.y;
+    return v;
+}
+
+Vec3 sub_vec3(const Vec3 vec1, Vec3 const vec2) {
+    Vec3 v = { 0, 0, 0 };
+    v.x = vec1.x - vec2.x;
+    v.y = vec1.y - vec2.y;
+    v.z = vec1.z - vec2.z;
+    return v;
+}
+
+Vec4 sub(const Vec4 vec1, const Vec4 vec2) {
+    Vec4 v = { 0, 0, 0, 0 };
+    v.x = vec1.x - vec2.x;
+    v.y = vec1.y - vec2.y;
+    v.z = vec1.z - vec2.z;
+    v.w = vec1.w + vec2.w ? 1 : 0;
+    return v;
+}
+
+Vec4 scale_vec(const float s) {
+    Vec4 v = { s, s, s, s };
+    return v;
+}
+
+Vec4 mul_vec(const Vec4 vec1, const Vec4 vec2) {
+    Vec4 v = { 0, 0, 0, 0 };
+
+    v.x = vec1.x * vec2.x;
+    v.y = vec1.y * vec2.y;
+    v.z = vec1.z * vec2.z;
+    v.w = vec1.w + vec2.w ? 1 : 0;
+
+    return v;
+}
 
 /*
  * matrix functions
  */
 
 Mat3 identity_mat3() {
-    Mat3 m = {0};
+    Mat3 m = { 0 };
     m.m[0][0] = m.m[1][1] = m.m[2][2] = 1.0f;
     return m;
 }
 
 Mat4 identity() {
-    Mat4 m = {0};
+    Mat4 m = { 0 };
     m.m[0][0] = m.m[1][1] = m.m[2][2] = m.m[3][3] = 1.0f;
     return m;
 }
 
-Mat4 mul(const Mat4 mat1, const Mat4 mat2) {
-    Mat4 mat = {0};
+Mat4 mul_mat(const Mat4 mat1, const Mat4 mat2) {
+    Mat4 mat = { 0 };
 
     mat.m[0][0] = mat1.m[0][0] * mat2.m[0][0];
     mat.m[0][1] = mat1.m[0][1] * mat2.m[1][0];
@@ -84,7 +147,7 @@ Mat4 mul(const Mat4 mat1, const Mat4 mat2) {
     return mat;
 }
 
-Mat4 scale(const float sx, const float sy, const float sz, const float sw) {
+Mat4 scale_mat(const float sx, const float sy, const float sz, const float sw) {
     Mat4 scale_mat = identity();
     scale_mat.m[0][0] = sx;
     scale_mat.m[1][1] = sy;
@@ -136,7 +199,7 @@ Mat4 rotate_z(const double angle) {
 
 // flip over diagonal
 Mat4 transpose(const Mat4 mat) {
-    Mat4 transp_mat = {0};
+    Mat4 transp_mat = { 0 };
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
             transp_mat.m[i][j] = mat.m[j][i];
@@ -147,7 +210,7 @@ Mat4 transpose(const Mat4 mat) {
 }
 
 // cofactor method, used claude to write function given its tedious
-Mat4 mat4_inverse(Mat4 m, int *ok) {
+Mat4 mat4_inverse(Mat4 m, int* ok) {
     const float a00 = m.m[0][0], a01 = m.m[0][1], a02 = m.m[0][2], a03 = m.m[0][3];
     const float a10 = m.m[1][0], a11 = m.m[1][1], a12 = m.m[1][2], a13 = m.m[1][3];
     const float a20 = m.m[2][0], a21 = m.m[2][1], a22 = m.m[2][2], a23 = m.m[2][3];
@@ -181,25 +244,25 @@ Mat4 mat4_inverse(Mat4 m, int *ok) {
 
     const float invDet = 1.0f / det;
 
-    result.m[0][0] = ( a11 * b11 - a12 * b10 + a13 * b09) * invDet;
+    result.m[0][0] = (a11 * b11 - a12 * b10 + a13 * b09) * invDet;
     result.m[0][1] = (-a01 * b11 + a02 * b10 - a03 * b09) * invDet;
-    result.m[0][2] = ( a31 * b05 - a32 * b04 + a33 * b03) * invDet;
+    result.m[0][2] = (a31 * b05 - a32 * b04 + a33 * b03) * invDet;
     result.m[0][3] = (-a21 * b05 + a22 * b04 - a23 * b03) * invDet;
 
     result.m[1][0] = (-a10 * b11 + a12 * b08 - a13 * b07) * invDet;
-    result.m[1][1] = ( a00 * b11 - a02 * b08 + a03 * b07) * invDet;
+    result.m[1][1] = (a00 * b11 - a02 * b08 + a03 * b07) * invDet;
     result.m[1][2] = (-a30 * b05 + a32 * b02 - a33 * b01) * invDet;
-    result.m[1][3] = ( a20 * b05 - a22 * b02 + a23 * b01) * invDet;
+    result.m[1][3] = (a20 * b05 - a22 * b02 + a23 * b01) * invDet;
 
-    result.m[2][0] = ( a10 * b10 - a11 * b08 + a13 * b06) * invDet;
+    result.m[2][0] = (a10 * b10 - a11 * b08 + a13 * b06) * invDet;
     result.m[2][1] = (-a00 * b10 + a01 * b08 - a03 * b06) * invDet;
-    result.m[2][2] = ( a30 * b04 - a31 * b02 + a33 * b00) * invDet;
+    result.m[2][2] = (a30 * b04 - a31 * b02 + a33 * b00) * invDet;
     result.m[2][3] = (-a20 * b04 + a21 * b02 - a23 * b00) * invDet;
 
     result.m[3][0] = (-a10 * b09 + a11 * b07 - a12 * b06) * invDet;
-    result.m[3][1] = ( a00 * b09 - a01 * b07 + a02 * b06) * invDet;
+    result.m[3][1] = (a00 * b09 - a01 * b07 + a02 * b06) * invDet;
     result.m[3][2] = (-a30 * b03 + a31 * b01 - a32 * b00) * invDet;
-    result.m[3][3] = ( a20 * b03 - a21 * b01 + a22 * b00) * invDet;
+    result.m[3][3] = (a20 * b03 - a21 * b01 + a22 * b00) * invDet;
 
     if (ok) *ok = 1;
     return result;
