@@ -225,6 +225,11 @@ void parse_face(char* current, ObjMesh* mesh, long long remaining) {
         current += length;
     }
 
+    if (corner_count > 3) {
+        fprintf(stderr, "The .obj file is supposed to be triangulated already.");
+        exit(1);
+    }
+
     // faces parsed, insert triangles into mesh; start at 1 due to multiple faces/line
     for (int i = 1; i + 1 < corner_count; i++) {
         reserve_tri(mesh);
@@ -265,6 +270,8 @@ ObjMesh parse_obj_file(char* fp) {
      * 2/3 can be omitted, ints can be omitted and just replaced by slash, i.e. 1//1, //1 or just 1.
      *
      * returns an object mesh file
+     *
+     * a face consists of one pair each, vn is the vector originating in v. vt is its texture
      */
 
     size_t size;
@@ -313,3 +320,4 @@ ObjMesh parse_obj_file(char* fp) {
     free(content);
     return mesh;
 }
+
