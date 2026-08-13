@@ -57,7 +57,7 @@ void reserve_pos(ObjMesh* mesh) {
     if (mesh->pos_count == mesh->pos_cap) {
         // positions filled up, need more space
         mesh->pos_cap = mesh->pos_cap ? mesh->pos_cap * 2 : 64;
-        mesh->positions = realloc(mesh->positions, mesh->pos_cap * sizeof(Vec3));
+        mesh->positions = realloc(mesh->positions, mesh->pos_cap * sizeof(Vec4));
         if (mesh->positions == nullptr) {
             // failed realloc
             fprintf(stderr, "Cant reallocate memory for positions\n");
@@ -276,6 +276,7 @@ ObjMesh parse_obj_file(char* fp) {
                     parse_tex(current, &mesh, remaining);
                 } else if (current[1] == 'n') {
                     // vn
+                    reserve_norm(&mesh);
                     parse_normal(current, &mesh, remaining);
                 }
                 break;
