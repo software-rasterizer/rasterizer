@@ -13,7 +13,7 @@ void render_triangle(Pixel a, Pixel b, Pixel c, Display* display) {
     const uint16_t maxY = threeMax(a.pos.y, b.pos.y, c.pos.y);
 
     // calculate area; division by 2 unnecessary
-    int64_t area = cross_product(a.pos, b.pos, c.pos);
+    int64_t area = edge_function(a.pos, b.pos, c.pos);
     // ensure this is CCW for Pineda's to work
     if (area < 0) {
         const Pixel temp = b;

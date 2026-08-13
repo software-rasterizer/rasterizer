@@ -29,6 +29,10 @@ typedef struct {
 
 // math structs
 typedef struct {
+    float x, y;
+} Vec2;
+
+typedef struct {
     float x, y, z;
 } Vec3;
 
@@ -36,6 +40,15 @@ typedef struct {
     float x, y, z, w;
 } Vec4;
 
+// used for norm transforms
+typedef struct {
+    float m[3][3];
+} Mat3;
+
+// model view and projection
+typedef struct {
+    float m[4][4]; //2d
+} Mat4;
 
 // obj structs
 // use 0 as absent for v, vt, vn

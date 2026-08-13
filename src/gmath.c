@@ -1,9 +1,11 @@
 #include "gmath.h"
 
+#include <math.h>
+
 // calculates whether c is on right or left of a <-> b
 // left -> c > 0; right -> c < 0; on line -> c = 0
 // the result of this is 2 * area
-int64_t cross_product(const Point2D a, const Point2D b, const Point2D c) {
+int64_t edge_function(const Point2D a, const Point2D b, const Point2D c) {
     int32_t bax = b.x - a.x;
     int32_t bay = b.y - a.y;
     int32_t cax = c.x - a.x;
@@ -15,22 +17,198 @@ int64_t cross_product(const Point2D a, const Point2D b, const Point2D c) {
 
 // calculate barycentric coordinates based on
 void barycentric(Point2D p, Point2D a, Point2D b, Point2D c, double* u, double* v, double* w) {
-    int64_t area_abc = cross_product(a, b, c);
-    int64_t area_pbc = cross_product(p, b, c);
-    int64_t area_pca = cross_product(p, c, a);
-    int64_t area_pab = cross_product(p, a, b);
+    const int64_t area_abc = edge_function(a, b, c);
+    const int64_t area_pbc = edge_function(p, b, c);
+    const int64_t area_pca = edge_function(p, c, a);
+    const int64_t area_pab = edge_function(p, a, b);
 
-    double inverseArea = 1 / (double) area_abc;
-    *u = area_pbc * inverseArea;
-    *v = area_pca * inverseArea;
-    *w = area_pab * inverseArea;
+    const double inverseArea = 1 / (double) area_abc;
+    *u = (double) area_pbc * inverseArea;
+    *v = (double) area_pca * inverseArea;
+    *w = (double) area_pab * inverseArea;
 }
 
 
-bool is_top_left(Point2D a, Point2D b, bool clockwise) {
-    bool isTopEdge = a.y == b.y && clockwise ? b.x > a.x : b.x < a.x; // same y, b right of a
-    bool isLeftEdge = clockwise ? b.y > a.y : b.y < a.y;
+bool is_top_left(const Point2D a, const Point2D b, const bool clockwise) {
+    const bool isTopEdge = a.y == b.y && clockwise ? b.x > a.x : b.x < a.x; // same y, b right of a
+    const bool isLeftEdge = clockwise ? b.y > a.y : b.y < a.y;
 
     return isTopEdge || isLeftEdge;
 };
 
+
+/*
+ * vector functions
+*/
+
+
+/*
+ * matrix functions
+ */
+
+Mat3 identity_mat3() {
+    Mat3 m = {0};
+    m.m[0][0] = m.m[1][1] = m.m[2][2] = 1.0f;
+    return m;
+}
+
+Mat4 identity() {
+    Mat4 m = {0};
+    m.m[0][0] = m.m[1][1] = m.m[2][2] = m.m[3][3] = 1.0f;
+    return m;
+}
+
+Mat4 mul(const Mat4 mat1, const Mat4 mat2) {
+    Mat4 mat = {0};
+
+    mat.m[0][0] = mat1.m[0][0] * mat2.m[0][0];
+    mat.m[0][1] = mat1.m[0][1] * mat2.m[1][0];
+    mat.m[0][2] = mat1.m[0][2] * mat2.m[2][0];
+    mat.m[0][3] = mat1.m[0][3] * mat2.m[3][0];
+
+    mat.m[1][0] = mat1.m[1][0] * mat2.m[0][1];
+    mat.m[1][1] = mat1.m[1][1] * mat2.m[1][1];
+    mat.m[1][2] = mat1.m[1][2] * mat2.m[2][1];
+    mat.m[1][3] = mat1.m[1][3] * mat2.m[3][1];
+
+    mat.m[2][0] = mat1.m[2][0] * mat2.m[0][2];
+    mat.m[2][1] = mat1.m[2][1] * mat2.m[1][2];
+    mat.m[2][2] = mat1.m[2][2] * mat2.m[2][2];
+    mat.m[2][3] = mat1.m[2][3] * mat2.m[3][2];
+
+    mat.m[3][0] = mat1.m[3][0] * mat2.m[0][3];
+    mat.m[3][1] = mat1.m[3][1] * mat2.m[1][3];
+    mat.m[3][2] = mat1.m[3][2] * mat2.m[2][3];
+    mat.m[3][3] = mat1.m[3][3] * mat2.m[3][3];
+
+    return mat;
+}
+
+Mat4 scale(const float sx, const float sy, const float sz, const float sw) {
+    Mat4 scale_mat = identity();
+    scale_mat.m[0][0] = sx;
+    scale_mat.m[1][1] = sy;
+    scale_mat.m[2][2] = sz;
+    scale_mat.m[3][3] = sw;
+
+    return scale_mat;
+}
+
+// rot over x-axis
+Mat4 rotate_x(const double angle) {
+    const float c = (float) cos(angle);
+    const float s = (float) sin(angle);
+
+    Mat4 m = identity();
+    m.m[1][1] = c;
+    m.m[1][2] = s;
+    m.m[2][1] = -s;
+    m.m[2][2] = c;
+    return m;
+}
+
+// rot over y-axis
+Mat4 rotate_y(const double angle) {
+    const float c = (float) cos(angle);
+    const float s = (float) sin(angle);
+
+    Mat4 m = identity();
+    m.m[0][0] = c;
+    m.m[0][2] = -s;
+    m.m[2][0] = s;
+    m.m[2][2] = c;
+    return m;
+}
+
+// rotate over z-axis
+Mat4 rotate_z(const double angle) {
+    const float c = (float) cos(angle);
+    const float s = (float) sin(angle);
+
+    Mat4 m = identity();
+    m.m[0][0] = c;
+    m.m[0][1] = s;
+    m.m[1][0] = -s;
+    m.m[1][1] = c;
+
+    return m;
+}
+
+// flip over diagonal
+Mat4 transpose(const Mat4 mat) {
+    Mat4 transp_mat = {0};
+    for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < 4; j++) {
+            transp_mat.m[i][j] = mat.m[j][i];
+        }
+    }
+
+    return transp_mat;
+}
+
+// cofactor method, used claude to write function given its tedious
+Mat4 mat4_inverse(Mat4 m, int *ok) {
+    const float a00 = m.m[0][0], a01 = m.m[0][1], a02 = m.m[0][2], a03 = m.m[0][3];
+    const float a10 = m.m[1][0], a11 = m.m[1][1], a12 = m.m[1][2], a13 = m.m[1][3];
+    const float a20 = m.m[2][0], a21 = m.m[2][1], a22 = m.m[2][2], a23 = m.m[2][3];
+    const float a30 = m.m[3][0], a31 = m.m[3][1], a32 = m.m[3][2], a33 = m.m[3][3];
+
+    // 2x2 sub-determinants
+    const float b00 = a00 * a11 - a01 * a10;
+    const float b01 = a00 * a12 - a02 * a10;
+    const float b02 = a00 * a13 - a03 * a10;
+    const float b03 = a01 * a12 - a02 * a11;
+    const float b04 = a01 * a13 - a03 * a11;
+    const float b05 = a02 * a13 - a03 * a12;
+    const float b06 = a20 * a31 - a21 * a30;
+    const float b07 = a20 * a32 - a22 * a30;
+    const float b08 = a20 * a33 - a23 * a30;
+    const float b09 = a21 * a32 - a22 * a31;
+    const float b10 = a21 * a33 - a23 * a31;
+    const float b11 = a22 * a33 - a23 * a32;
+
+    const float det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+
+    Mat4 result;
+    if (fabsf(det) < 1e-8f) {
+        if (ok) *ok = 0;
+        // fall back to identity
+        for (int r = 0; r < 4; r++)
+            for (int c = 0; c < 4; c++)
+                result.m[r][c] = r == c ? 1.0f : 0.0f;
+        return result;
+    }
+
+    const float invDet = 1.0f / det;
+
+    result.m[0][0] = ( a11 * b11 - a12 * b10 + a13 * b09) * invDet;
+    result.m[0][1] = (-a01 * b11 + a02 * b10 - a03 * b09) * invDet;
+    result.m[0][2] = ( a31 * b05 - a32 * b04 + a33 * b03) * invDet;
+    result.m[0][3] = (-a21 * b05 + a22 * b04 - a23 * b03) * invDet;
+
+    result.m[1][0] = (-a10 * b11 + a12 * b08 - a13 * b07) * invDet;
+    result.m[1][1] = ( a00 * b11 - a02 * b08 + a03 * b07) * invDet;
+    result.m[1][2] = (-a30 * b05 + a32 * b02 - a33 * b01) * invDet;
+    result.m[1][3] = ( a20 * b05 - a22 * b02 + a23 * b01) * invDet;
+
+    result.m[2][0] = ( a10 * b10 - a11 * b08 + a13 * b06) * invDet;
+    result.m[2][1] = (-a00 * b10 + a01 * b08 - a03 * b06) * invDet;
+    result.m[2][2] = ( a30 * b04 - a31 * b02 + a33 * b00) * invDet;
+    result.m[2][3] = (-a20 * b04 + a21 * b02 - a23 * b00) * invDet;
+
+    result.m[3][0] = (-a10 * b09 + a11 * b07 - a12 * b06) * invDet;
+    result.m[3][1] = ( a00 * b09 - a01 * b07 + a02 * b06) * invDet;
+    result.m[3][2] = (-a30 * b03 + a31 * b01 - a32 * b00) * invDet;
+    result.m[3][3] = ( a20 * b03 - a21 * b01 + a22 * b00) * invDet;
+
+    if (ok) *ok = 1;
+    return result;
+}
+
+Mat4 translate(const Vec3 t) {
+    Mat4 m = identity();
+    m.m[0][3] = t.x;
+    m.m[1][3] = t.y;
+    m.m[2][3] = t.z;
+    return m;
+}
