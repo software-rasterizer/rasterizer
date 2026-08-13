@@ -56,12 +56,12 @@ Vec3 add_vec3(const Vec3 vec1, Vec3 const vec2) {
     return v;
 }
 
-Vec4 add(const Vec4 vec1, const Vec4 vec2) {
+Vec4 add_ve(const Vec4 vec1, const Vec4 vec2) {
     Vec4 v = { 0, 0, 0, 0 };
     v.x = vec1.x + vec2.x;
     v.y = vec1.y + vec2.y;
     v.z = vec1.z + vec2.z;
-    v.w = vec1.w + vec2.w ? 1 : 0;
+    v.w = vec1.w + vec2.w;
     return v;
 }
 
@@ -80,17 +80,37 @@ Vec3 sub_vec3(const Vec3 vec1, Vec3 const vec2) {
     return v;
 }
 
-Vec4 sub(const Vec4 vec1, const Vec4 vec2) {
+Vec4 sub_vec(const Vec4 vec1, const Vec4 vec2) {
     Vec4 v = { 0, 0, 0, 0 };
     v.x = vec1.x - vec2.x;
     v.y = vec1.y - vec2.y;
     v.z = vec1.z - vec2.z;
-    v.w = vec1.w + vec2.w ? 1 : 0;
+    v.w = vec1.w - vec2.w;
     return v;
 }
 
-Vec4 scale_vec(const float s) {
-    Vec4 v = { s, s, s, s };
+Vec2 scale_vec2(const Vec2 vec1, const float s) {
+    Vec2 v = { vec1.x * s, vec1.y * s };
+    return v;
+}
+
+Vec3 scale_vec3(const Vec3 vec1, const float s) {
+    Vec3 v = { vec1.x * s, vec1.y * s, vec1.z * s };
+    return v;
+}
+
+Vec4 scale_vec(const Vec4 vec1, const float s) {
+    Vec4 v = { vec1.x * s, vec1.y * s, vec1.z * s, vec1.w * s };
+    return v;
+}
+
+Vec2 mul_vec2(const Vec2 vec1, const Vec2 vec2) {
+    Vec2 v = { vec1.x * vec2.x, vec1.y * vec2.y };
+    return v;
+}
+
+Vec3 mul_vec3(const Vec3 vec1, const Vec3 vec2) {
+    Vec3 v = { vec1.x * vec2.x, vec1.y * vec2.y, vec1.z * vec2.z };
     return v;
 }
 
@@ -100,7 +120,7 @@ Vec4 mul_vec(const Vec4 vec1, const Vec4 vec2) {
     v.x = vec1.x * vec2.x;
     v.y = vec1.y * vec2.y;
     v.z = vec1.z * vec2.z;
-    v.w = vec1.w + vec2.w ? 1 : 0;
+    v.w = vec1.w * vec2.w;
 
     return v;
 }
