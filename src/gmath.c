@@ -120,7 +120,7 @@ float dot_vec3(const Vec3 vec1, const Vec3 vec2) {
     return vec1.x * vec2.x + vec1.y * vec2.y + vec1.z * vec2.z;
 }
 
-Vec3 cross_vec4(const Vec3 vec1, const Vec3 vec2) {
+Vec3 cross_vec3(const Vec3 vec1, const Vec3 vec2) {
     const float a1 = vec1.x, a2 = vec1.y, a3 = vec1.z;
     const float b1 = vec2.x, b2 = vec2.y, b3 = vec2.z;
 
@@ -132,7 +132,7 @@ Vec3 cross_vec4(const Vec3 vec1, const Vec3 vec2) {
     return v;
 }
 
-Vec4 perspective(const Vec4 vec1) {
+Vec4 perspective_vec(const Vec4 vec1) {
     if (fabsf(vec1.w) < 0.0001) {
         return vec1; // w is too low
     }
@@ -222,6 +222,7 @@ Vec4 normalize_vec4(const Vec4 vec1) {
     v.x = vec1.x * inv_length;
     v.y = vec1.y * inv_length;
     v.z = vec1.z * inv_length;
+    v.w = 1;
 
     return v;
 }
@@ -330,7 +331,7 @@ Mat4 scale_mat(const float sx, const float sy, const float sz, const float sw) {
     return scale_mat;
 }
 
-// rot over x-axis
+// rot over x-axis, angle in rads
 Mat4 rotate_x(const double angle) {
     const float c = (float) cos(angle);
     const float s = (float) sin(angle);
@@ -343,7 +344,7 @@ Mat4 rotate_x(const double angle) {
     return m;
 }
 
-// rot over y-axis
+// rot over y-axis, angle in rads
 Mat4 rotate_y(const double angle) {
     const float c = (float) cos(angle);
     const float s = (float) sin(angle);
@@ -356,7 +357,7 @@ Mat4 rotate_y(const double angle) {
     return m;
 }
 
-// rotate over z-axis
+// rotate over z-axis, angle in rads
 Mat4 rotate_z(const double angle) {
     const float c = (float) cos(angle);
     const float s = (float) sin(angle);
@@ -448,5 +449,46 @@ Mat4 translate(const Vec3 t) {
     m.m[0][3] = t.x;
     m.m[1][3] = t.y;
     m.m[2][3] = t.z;
+    return m;
+}
+
+/*
+ * camera and projection
+*/
+
+
+// camera-to-world
+Mat4 look_at(const Vec3 from, const Vec3 to, const Vec3 arbitrary_up) {
+    const Vec3 forward = normalize_vec3(sub_vec3(from, to));
+    const Vec3 right = normalize_vec3(cross_vec3(arbitrary_up, forward));
+    const Vec3 up = cross_vec3(forward, right);
+
+    Mat4 m = identity();
+    m.m[0][0] = right.x, m.m[0][1] = right.y, m.m[0][2] = right.z;
+    m.m[1][0] = up.x, m.m[1][1] = up.y, m.m[1][2] = up.z;
+    m.m[2][0] = forward.x, m.m[2][1] = forward.y, m.m[2][2] = forward.z;
+
+    // translate
+    m.m[0][3] = -dot_vec3(right, from);
+    m.m[1][3] = -dot_vec3(up, from);
+    m.m[2][3] = -dot_vec3(forward, from);
+
+    return m;
+}
+
+// fov in rads
+Mat4 perspective_mat(const float fov, const float aspect, const float near, const float far) {
+    Mat4 m = identity();
+
+    float tan_fov = tanf(fov * 0.5f);
+    float inv_tan = 1.0f / tan_fov;
+    float inv_diff = far - near;
+    m.m[0][0] = inv_tan / aspect;
+    m.m[1][1] = 1.0f * inv_tan;
+    m.m[2][2] = -(far + near) * inv_diff;
+    m.m[2][3] = -(2.0f * far * near) * inv_diff;
+    m.m[3][2] = -1.0f;
+    m.m[3][3] = 0;
+
     return m;
 }

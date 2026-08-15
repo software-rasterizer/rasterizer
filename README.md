@@ -1,5 +1,17 @@
 # Rasterizer
 
+## Overview
+
+width: ``1024`` (see RASTERIZER_WIDTH) <br>
+height: ``512`` (see RASTERIZER_HEIGHT) <br>
+coordinate system: ``right-hand`` <br>
+matricies: ``row-major``
+
+
+## Optimizations
+
+TODO
+
 ## Install Building Tools
 
 #### Quick
