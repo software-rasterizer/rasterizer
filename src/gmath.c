@@ -372,11 +372,11 @@ Mat4 rotate_z(const double angle) {
 }
 
 // flip over diagonal
-Mat4 transpose(const Mat4 mat) {
+Mat4 transpose(const Mat4 mat1) {
     Mat4 transp_mat = { 0 };
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            transp_mat.m[i][j] = mat.m[j][i];
+            transp_mat.m[i][j] = mat1.m[j][i];
         }
     }
 
@@ -384,12 +384,12 @@ Mat4 transpose(const Mat4 mat) {
 }
 
 // cofactor method, used claude to write function given its tedious
-Mat4 mat4_inverse(Mat4 m, int* ok) {
+Mat4 mat4_inverse(Mat4 mat1, int* ok) {
     // extract from matrix
-    const float a00 = m.m[0][0], a01 = m.m[0][1], a02 = m.m[0][2], a03 = m.m[0][3];
-    const float a10 = m.m[1][0], a11 = m.m[1][1], a12 = m.m[1][2], a13 = m.m[1][3];
-    const float a20 = m.m[2][0], a21 = m.m[2][1], a22 = m.m[2][2], a23 = m.m[2][3];
-    const float a30 = m.m[3][0], a31 = m.m[3][1], a32 = m.m[3][2], a33 = m.m[3][3];
+    const float a00 = mat1.m[0][0], a01 = mat1.m[0][1], a02 = mat1.m[0][2], a03 = mat1.m[0][3];
+    const float a10 = mat1.m[1][0], a11 = mat1.m[1][1], a12 = mat1.m[1][2], a13 = mat1.m[1][3];
+    const float a20 = mat1.m[2][0], a21 = mat1.m[2][1], a22 = mat1.m[2][2], a23 = mat1.m[2][3];
+    const float a30 = mat1.m[3][0], a31 = mat1.m[3][1], a32 = mat1.m[3][2], a33 = mat1.m[3][3];
 
     // 2x2 sub-determinants
     const float b00 = a00 * a11 - a01 * a10;
