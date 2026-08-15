@@ -1,6 +1,7 @@
 #include "gmath.h"
 
 #include <math.h>
+#include <stdio.h>
 
 // calculates whether c is on right or left of a <-> b
 // left -> c > 0; right -> c < 0; on line -> c = 0
@@ -48,7 +49,7 @@ Vec2 add_vec2(const Vec2 vec1, const Vec2 vec2) {
     return v;
 }
 
-Vec3 add_vec3(const Vec3 vec1, Vec3 const vec2) {
+Vec3 add_vec3(const Vec3 vec1, const Vec3 vec2) {
     Vec3 v = { 0, 0, 0 };
     v.x = vec1.x + vec2.x;
     v.y = vec1.y + vec2.y;
@@ -56,7 +57,7 @@ Vec3 add_vec3(const Vec3 vec1, Vec3 const vec2) {
     return v;
 }
 
-Vec4 add_ve(const Vec4 vec1, const Vec4 vec2) {
+Vec4 add_vec4(const Vec4 vec1, const Vec4 vec2) {
     Vec4 v = { 0, 0, 0, 0 };
     v.x = vec1.x + vec2.x;
     v.y = vec1.y + vec2.y;
@@ -72,7 +73,7 @@ Vec2 sub_vec2(const Vec2 vec1, const Vec2 vec2) {
     return v;
 }
 
-Vec3 sub_vec3(const Vec3 vec1, Vec3 const vec2) {
+Vec3 sub_vec3(const Vec3 vec1, const Vec3 vec2) {
     Vec3 v = { 0, 0, 0 };
     v.x = vec1.x - vec2.x;
     v.y = vec1.y - vec2.y;
@@ -80,7 +81,7 @@ Vec3 sub_vec3(const Vec3 vec1, Vec3 const vec2) {
     return v;
 }
 
-Vec4 sub_vec(const Vec4 vec1, const Vec4 vec2) {
+Vec4 sub_vec4(const Vec4 vec1, const Vec4 vec2) {
     Vec4 v = { 0, 0, 0, 0 };
     v.x = vec1.x - vec2.x;
     v.y = vec1.y - vec2.y;
@@ -99,7 +100,7 @@ Vec3 scale_vec3(const Vec3 vec1, const float s) {
     return v;
 }
 
-Vec4 scale_vec(const Vec4 vec1, const float s) {
+Vec4 scale_vec4(const Vec4 vec1, const float s) {
     Vec4 v = { vec1.x * s, vec1.y * s, vec1.z * s, vec1.w * s };
     return v;
 }
@@ -114,7 +115,7 @@ Vec3 mul_vec3(const Vec3 vec1, const Vec3 vec2) {
     return v;
 }
 
-Vec4 mul_vec(const Vec4 vec1, const Vec4 vec2) {
+Vec4 mul_vec4(const Vec4 vec1, const Vec4 vec2) {
     Vec4 v = { 0, 0, 0, 0 };
 
     v.x = vec1.x * vec2.x;
@@ -123,6 +124,161 @@ Vec4 mul_vec(const Vec4 vec1, const Vec4 vec2) {
     v.w = vec1.w * vec2.w;
 
     return v;
+}
+
+float dot_vec2(const Vec2 vec1, const Vec2 vec2) {
+    Vec2 v = {0};
+    v.x = vec1.x * vec2.x;
+    v.y = vec1.y * vec2.y;
+    return v.x + v.y;
+}
+
+float dot_vec4(const Vec3 vec1, const Vec3 vec2) {
+    Vec3 v = {0};
+    v.x = vec1.x * vec2.x;
+    v.y = vec1.y * vec2.y;
+    v.z = vec1.z * vec2.z;
+    return v.x + v.y + v.z;
+}
+
+Vec3 cross_vec4(const Vec3 vec1, const Vec3 vec2) {
+    Vec3 v = {0};
+
+    float a1 = vec1.x;
+    float a2 = vec1.y;
+    float a3 = vec1.z;
+    float b1 = vec2.x;
+    float b2 = vec2.y;
+    float b3 = vec2.z;
+
+    v.x = a2 * b3 - a3 * b2;
+    v.y = a3 * b1 - a1 * b3;
+    v.z = a1 * b2 - a2 * b1;
+
+    return v;
+}
+
+Vec4 perspective(const Vec4 vec1) {
+    if (fabsf(vec1.w) < 0.0001) {
+        return vec1; // w is too low
+    }
+    Vec4 v = { 0 };
+    float inv_w = 1 / vec1.w;
+    v.x = vec1.x * inv_w;
+    v.y = vec1.y * inv_w;
+    v.z = vec1.z * inv_w;
+    v.w = 1;
+    return v;
+}
+
+float len_vec2(const Vec2 vec1) {
+    return sqrtf(vec1.x * vec1.x + vec1.y * vec1.y);
+}
+
+float len_vec3(const Vec3 vec1) {
+    return sqrtf(vec1.x * vec1.x + vec1.y * vec1.y + vec1.z * vec1.z);
+}
+
+float len_vec4(const Vec4 vec1) {
+    return sqrtf(vec1.x * vec1.x + vec1.y * vec1.y + vec1.z * vec1.z);
+}
+
+float sqlen_vec2(const Vec2 vec1) {
+    return vec1.x * vec1.x + vec1.y * vec1.y;
+}
+
+float sqlen_vec3(const Vec3 vec1) {
+    return vec1.x * vec1.x + vec1.y * vec1.y + vec1.z * vec1.z;
+}
+
+float sqlen_vec4(const Vec4 vec1) {
+    return vec1.x * vec1.x + vec1.y * vec1.y + vec1.z * vec1.z;
+}
+
+Vec2 normalize_vec2(const Vec2 vec1) {
+    Vec2 v = {0};
+    float length = len_vec2(vec1);
+    if (length < 0.0001) {  // placeholder value, stops invLength from becoming inf
+        fprintf(stderr, "Vector with length zero. Skipping.");
+        return v;
+    }
+    float invLength = 1 / length;
+    v.x = vec1.x * invLength;
+    v.y = vec1.y * invLength;
+
+    return v;
+}
+
+Vec3 normalize_vec3(const Vec3 vec1) {
+    Vec3 v = {0};
+    float length = len_vec3(vec1);
+    if (length < 0.0001) {
+        fprintf(stderr, "Vector with length zero. Skipping.");
+        return v;
+    }
+    float invLength = 1 / length;
+
+    v.x = vec1.x * invLength;
+    v.y = vec1.y * invLength;
+    v.z = vec1.z * invLength;
+
+    return v;
+}
+
+Vec4 normalize_vec4(const Vec4 vec1) {
+    Vec4 v = {0};
+    float length = len_vec4(vec1);
+    if (length < 0.0001) {
+        fprintf(stderr, "Vector with length zero. Skipping.");
+        return v;
+    }
+    float invLength = 1 / length;
+
+    v.x = vec1.x * invLength;
+    v.y = vec1.y * invLength;
+    v.z = vec1.z * invLength;
+
+    return v;
+}
+
+float lerp(const float a, const float b, const float t) {
+    return (b - a) * t + a;
+}
+
+Vec2 lerp_vec2(const Vec2 vec1, const Vec2 vec2, const float t) {
+    Vec2 v = {0};
+    v.x = lerp(vec1. x, vec2.x, t);
+    v.y = lerp(vec1.y, vec2.y, t);
+    return v;
+}
+
+Vec3 lerp_vec3(const Vec3 vec1, const Vec3 vec2, const float t) {
+    Vec3 v = {0};
+    v.x = lerp(vec1. x, vec2.x, t);
+    v.y = lerp(vec1.y, vec2.y, t);
+    v.z = lerp(vec1.z, vec2.z, t);
+    return v;
+}
+
+Vec4 lerp_vec4(const Vec4 vec1, const Vec4 vec2, const float t) {
+    Vec4 v = {0};
+    v.x = lerp(vec1. x, vec2.x, t);
+    v.y = lerp(vec1.y, vec2.y, t);
+    v.z = lerp(vec1.z, vec2.z, t);
+    v.w = lerp(vec1.w, vec2.w, t);
+    return v;
+}
+
+Vec2 neg_vec2(const Vec2 vec1) {
+    return scale_vec2(vec1, -1);
+}
+
+Vec3 neg_vec3(const Vec3 vec1) {
+    return scale_vec3(vec1, -1);
+}
+
+Vec4 neg_vec4(const Vec4 vec1) {
+    return scale_vec4(vec1, -1);
 }
 
 /*
@@ -231,6 +387,7 @@ Mat4 transpose(const Mat4 mat) {
 
 // cofactor method, used claude to write function given its tedious
 Mat4 mat4_inverse(Mat4 m, int* ok) {
+    // extract from matrix
     const float a00 = m.m[0][0], a01 = m.m[0][1], a02 = m.m[0][2], a03 = m.m[0][3];
     const float a10 = m.m[1][0], a11 = m.m[1][1], a12 = m.m[1][2], a13 = m.m[1][3];
     const float a20 = m.m[2][0], a21 = m.m[2][1], a22 = m.m[2][2], a23 = m.m[2][3];
@@ -250,6 +407,7 @@ Mat4 mat4_inverse(Mat4 m, int* ok) {
     const float b10 = a21 * a33 - a23 * a31;
     const float b11 = a22 * a33 - a23 * a32;
 
+    // calculate determinant
     const float det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
 
     Mat4 result;
