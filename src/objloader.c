@@ -109,21 +109,21 @@ void parse_vertex(char* current, ObjMesh* mesh, long long remaining) {
     // v 0.5 -0.5 [0.25]
 
     char* nextLine = memchr(current, '\n', remaining); // we can always assume there's a next line
-    Vec4 vec = { 0 };
+    Vec4 v = { 0 };
 
     // strtof jumps to end of next whitespace
-    vec.x = strtof(current, &current);
-    vec.y = strtof(current, &current);
-    vec.z = strtof(current, &current);
+    v.x = strtof(current, &current);
+    v.y = strtof(current, &current);
+    v.z = strtof(current, &current);
 
     char c = *current;
     if (current < nextLine && (isdigit(c) || c == '-' || c == '+' || c == '.')) {
-        vec.w = strtof(current, &current);
+        v.w = strtof(current, &current);
     } else {
-        vec.w = 1.0f; //default
+        v.w = 1.0f; //default
     }
 
-    mesh->positions[mesh->pos_count] = vec;
+    mesh->positions[mesh->pos_count] = v;
     mesh->pos_count++;
 }
 
