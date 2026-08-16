@@ -49,7 +49,7 @@ Vec4 neg_vec4(Vec4 vec1);
 Mat3 identity_mat3();
 Mat4 identity();
 Mat4 mul_mat(Mat4 mat1, Mat4 mat2);
-Mat4 mul_mat_with_vec(Mat4 mat1, Vec4 vec1);
+Vec4 mul_mat_with_vec(Mat4 mat1, Vec4 vec1);
 Mat4 scale_mat(float sx, float sy, float sz, float sw);
 Mat4 rotate_x(double angle);
 Mat4 rotate_y(double angle);

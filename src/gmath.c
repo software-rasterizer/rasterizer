@@ -109,7 +109,7 @@ Vec3 mul_vec3(const Vec3 vec1, const Vec3 vec2) {
 }
 
 Vec4 mul_vec4(const Vec4 vec1, const Vec4 vec2) {
-    return (Vec4){ vec1.x * vec2.x, vec1.y * vec2.y,  vec1.z * vec2.z, vec1.w * vec2.w };
+    return (Vec4){ vec1.x * vec2.x, vec1.y * vec2.y, vec1.z * vec2.z, vec1.w * vec2.w };
 }
 
 float dot_vec2(const Vec2 vec1, const Vec2 vec2) {
@@ -286,39 +286,29 @@ Mat4 identity() {
 Mat4 mul_mat(const Mat4 mat1, const Mat4 mat2) {
     Mat4 m = { 0 };
 
-    for (int i = 0; i < 3; i++) {
-        for (int j = 0; j < 3; j++) {
-            m.m[i][j] = mat1.m[i][j] * mat2.m[j][i];
+    for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < 4; j++) {
+            float sum = 0.0f;
+
+            for (int k = 0; k < 4; k++) {
+                sum += mat1.m[i][k] * mat2.m[k][j];
+            }
+            m.m[i][j] = sum;
         }
     }
 
     return m;
 }
 
-Mat4 mul_mat_with_vec(const Mat4 mat1, const Vec4 vec1) {
-    Mat4 m = { 0 };
+Vec4 mul_mat_with_vec(const Mat4 mat1, const Vec4 vec1) {
+    Vec4 v = { 0 };
 
-    m.m[0][0] = mat1.m[0][0] * vec1.x;
-    m.m[0][1] = mat1.m[0][1] * vec1.y;
-    m.m[0][2] = mat1.m[0][2] * vec1.z;
-    m.m[0][3] = mat1.m[0][3] * vec1.w;
+    v.x = vec1.x * mat1.m[0][0] + vec1.y * mat1.m[1][0] + vec1.z * mat1.m[2][0] + vec1.w * mat1.m[3][0];
+    v.y = vec1.x * mat1.m[0][1] + vec1.y * mat1.m[1][1] + vec1.z * mat1.m[2][1] + vec1.w * mat1.m[3][1];
+    v.z = vec1.z * mat1.m[0][2] + vec1.y * mat1.m[1][2] + vec1.z * mat1.m[2][2] + vec1.w * mat1.m[3][2];
+    v.w = vec1.z * mat1.m[0][3] + vec1.y * mat1.m[1][3] + vec1.z * mat1.m[2][3] + vec1.w * mat1.m[3][3];
 
-    m.m[1][0] = mat1.m[1][0] * vec1.x;
-    m.m[1][1] = mat1.m[1][1] * vec1.y;
-    m.m[1][2] = mat1.m[1][2] * vec1.z;
-    m.m[1][3] = mat1.m[1][3] * vec1.w;
-
-    m.m[2][0] = mat1.m[2][0] * vec1.x;
-    m.m[2][1] = mat1.m[2][1] * vec1.y;
-    m.m[2][2] = mat1.m[2][2] * vec1.z;
-    m.m[2][3] = mat1.m[2][3] * vec1.w;
-
-    m.m[3][0] = mat1.m[3][0] * vec1.x;
-    m.m[3][1] = mat1.m[3][1] * vec1.y;
-    m.m[3][2] = mat1.m[3][2] * vec1.z;
-    m.m[3][3] = mat1.m[3][3] * vec1.w;
-
-    return m;
+    return v;
 }
 
 Mat4 scale_mat(const float sx, const float sy, const float sz, const float sw) {
@@ -446,9 +436,9 @@ Mat4 mat4_inverse(Mat4 mat1, int* ok) {
 
 Mat4 translate(const Vec3 t) {
     Mat4 m = identity();
-    m.m[0][3] = t.x;
-    m.m[1][3] = t.y;
-    m.m[2][3] = t.z;
+    m.m[3][0] = t.x;
+    m.m[3][1] = t.y;
+    m.m[3][2] = t.z;
     return m;
 }
 
