@@ -116,6 +116,9 @@ void parse_vertex(char* current, ObjMesh* mesh, long long remaining) {
     v.y = strtof(current, &current);
     v.z = strtof(current, &current);
 
+    // TODO: all of this is 0
+    printf("%f %f %f\n", v.x, v.y, v.z);
+
     char c = *current;
     if (current < nextLine && (isdigit(c) || c == '-' || c == '+' || c == '.')) {
         v.w = strtof(current, &current);

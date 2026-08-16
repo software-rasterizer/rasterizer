@@ -10,19 +10,19 @@
 #define HEIGHT 512
 
 
-int main(int argc, char **argv) {
+int main(int argc, char** argv) {
     // initialize SDL
     SDL_Init(SDL_INIT_VIDEO);
 
     // create window to render to
-    SDL_Window *win = SDL_CreateWindow("Rasterizer", WIDTH, HEIGHT, 0);
+    SDL_Window* win = SDL_CreateWindow("Rasterizer", WIDTH, HEIGHT, 0);
     if (win == nullptr) {
         fprintf(stderr, "Error initializing window %s", SDL_GetError());
         SDL_Quit();
         return 1;
     }
 
-    SDL_Renderer *renderer = SDL_CreateRenderer(win, nullptr); // create renderer for new window
+    SDL_Renderer* renderer = SDL_CreateRenderer(win, nullptr); // create renderer for new window
     if (renderer == nullptr) {
         fprintf(stderr, "Error initializing renderer %s", SDL_GetError());
         SDL_DestroyWindow(win); // destroy window
@@ -30,23 +30,20 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    SDL_Texture *screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
-    Display *display = getDisplay();
-
-    // square
-    Pixel p1 = { 200, 200, 0, 255, 255, 255 };
-    Pixel p2 = { 400, 200 , 0, 255, 255, 255};
-    Pixel p3 = { 200, 400, 0, 255, 255, 255};
-    render_triangle(p2, p1, p3, display);
-
-    Pixel p4 = {400, 400, 255, 0, 255, 255};
-    Pixel p5 = { 400, 200 , 255, 0, 255, 255};
-    Pixel p6 = { 200, 400, 255, 0, 255, 255};
-    render_triangle(p5, p6, p4, display);
+    SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
+    Display* display = getDisplay();
 
     printf("Loading mesh\n");
-    ObjMesh loaded_mesh = parse_obj_file("./objects/eyes.obj");
+    ObjMesh loaded_mesh = parse_obj_file("./objects/floor.obj");
     printf("%zu %zu %zu %zu\n", loaded_mesh.pos_count, loaded_mesh.tex_count, loaded_mesh.norm_count, loaded_mesh.tri_count);
+
+    // identity transofmr, no rotations and origin at 0,0,0
+    Transform transform = {
+        { 0.0f, 0.0f, 0.0f },
+        { 0.0f, 0.0f, 0.0f },
+        { 1.0f, 1.0f, 1.0f }
+    };
+    render(&loaded_mesh, transform, display);
 
     bool quit = false;
     SDL_Event event;

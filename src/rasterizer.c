@@ -101,6 +101,9 @@ void render(const ObjMesh* mesh, const Transform transform, Display* display) {
     const Mat4 projection = perspective_mat(60.0f, (float) RASTERIZER_WIDTH / RASTERIZER_HEIGHT, 0.1f, 100.0f);
     const Mat4 viewport = viewport_mat4(RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
 
+    printf("%zu", mesh->tri_count);
+    printf("%zu", mesh->pos_count);
+
     // 3 fis per triangle
     for (int t = 0; t < mesh->tri_count; t += 3) {
         // grab face indices
@@ -108,10 +111,12 @@ void render(const ObjMesh* mesh, const Transform transform, Display* display) {
         const FaceIndex fi1 = mesh->triangles[t + 1];
         const FaceIndex fi2 = mesh->triangles[t + 2];
 
+        printf("fi0: %d %d %d\n", fi0.v, fi0.vt, fi0.vn);
+
         // model space
-        const Vec4 model0 = mesh->positions[fi0.v];
-        const Vec4 model1 = mesh->positions[fi1.v];
-        const Vec4 model2 = mesh->positions[fi2.v];
+        const Vec4 model0 = mesh->positions[fi0.v - 1];
+        const Vec4 model1 = mesh->positions[fi1.v - 1];
+        const Vec4 model2 = mesh->positions[fi2.v - 1];
 
         // go through pipeline
         // 1. model to world
@@ -122,6 +127,8 @@ void render(const ObjMesh* mesh, const Transform transform, Display* display) {
         const Vec4 proj0 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model, model0)));
         const Vec4 proj1 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model, model1)));
         const Vec4 proj2 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model, model2)));
+
+        printf("proj0: %f %f %f %f\n", proj0.x, proj0.y, proj0.z, proj0.w);
 
         // check if any are behind camera
         if (proj0.w <= 0 || proj1.w <= 0 || proj2.w <= 0) {
