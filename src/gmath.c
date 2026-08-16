@@ -454,14 +454,14 @@ Mat4 look_at(const Vec3 from, const Vec3 to, const Vec3 arbitrary_up) {
     const Vec3 up = cross_vec3(forward, right);
 
     Mat4 m = identity();
-    m.m[0][0] = right.x, m.m[0][1] = right.y, m.m[0][2] = right.z;
-    m.m[1][0] = up.x, m.m[1][1] = up.y, m.m[1][2] = up.z;
-    m.m[2][0] = forward.x, m.m[2][1] = forward.y, m.m[2][2] = forward.z;
+    m.m[0][0] = right.x, m.m[1][0] = right.y, m.m[2][0] = right.z;
+    m.m[0][1] = up.x, m.m[1][1] = up.y, m.m[2][1] = up.z;
+    m.m[0][2] = forward.x, m.m[1][2] = forward.y, m.m[2][2] = forward.z;
 
     // translate
-    m.m[0][3] = -dot_vec3(right, from);
-    m.m[1][3] = -dot_vec3(up, from);
-    m.m[2][3] = -dot_vec3(forward, from);
+    m.m[3][0] = -dot_vec3(right, from);
+    m.m[3][1] = -dot_vec3(up, from);
+    m.m[3][2] = -dot_vec3(forward, from);
 
     return m;
 }
@@ -472,12 +472,13 @@ Mat4 perspective_mat(const float fov, const float aspect, const float near, cons
 
     float tan_fov = tanf(fov * 0.5f);
     float inv_tan = 1.0f / tan_fov;
-    float inv_diff = far - near;
+    float inv_diff = 1 / (far - near);
+
     m.m[0][0] = inv_tan / aspect;
     m.m[1][1] = 1.0f * inv_tan;
     m.m[2][2] = -(far + near) * inv_diff;
-    m.m[2][3] = -(2.0f * far * near) * inv_diff;
-    m.m[3][2] = -1.0f;
+    m.m[3][2] = -(2.0f * far * near) * inv_diff;
+    m.m[2][3] = -1.0f;
     m.m[3][3] = 0;
 
     return m;
