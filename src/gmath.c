@@ -29,7 +29,7 @@ void barycentric(const Point2D p, const Point2D a, const Point2D b, const Point2
 }
 
 bool is_top_left(const Point2D a, const Point2D b, const bool clockwise) {
-    const bool isTopEdge = a.y == b.y && clockwise ? b.x > a.x : b.x < a.x; // same y, b right of a
+    const bool isTopEdge = a.y == b.y && (clockwise ? b.x > a.x : b.x < a.x); // same y, b right of a
     const bool isLeftEdge = clockwise ? b.y > a.y : b.y < a.y;
 
     return isTopEdge || isLeftEdge;
@@ -447,7 +447,7 @@ Mat4 translate(const Vec3 t) {
 */
 
 
-// camera-to-world
+// camera-to-world, builds view matrix
 Mat4 look_at(const Vec3 from, const Vec3 to, const Vec3 arbitrary_up) {
     const Vec3 forward = normalize_vec3(sub_vec3(from, to));
     const Vec3 right = normalize_vec3(cross_vec3(arbitrary_up, forward));

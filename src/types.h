@@ -70,3 +70,10 @@ typedef struct {
     size_t tri_count, tri_cap;
 } ObjMesh;
 
+// projections
+
+typedef struct {
+    Vec3 pos;
+    Vec3 rot;
+    Vec3 scale;
+} Transform;
