@@ -41,14 +41,14 @@ bool is_top_left(const Point2D a, const Point2D b, const bool clockwise) {
 */
 
 Vec2 add_vec2(const Vec2 vec1, const Vec2 vec2) {
-    Vec2 v = { 0, 0 };
+    Vec2 v = { 0 };
     v.x = vec1.x + vec2.x;
     v.y = vec1.y + vec2.y;
     return v;
 }
 
 Vec3 add_vec3(const Vec3 vec1, const Vec3 vec2) {
-    Vec3 v = { 0, 0, 0 };
+    Vec3 v = { 0 };
     v.x = vec1.x + vec2.x;
     v.y = vec1.y + vec2.y;
     v.z = vec1.z + vec2.z;
@@ -56,7 +56,7 @@ Vec3 add_vec3(const Vec3 vec1, const Vec3 vec2) {
 }
 
 Vec4 add_vec4(const Vec4 vec1, const Vec4 vec2) {
-    Vec4 v = { 0, 0, 0, 0 };
+    Vec4 v = { 0 };
     v.x = vec1.x + vec2.x;
     v.y = vec1.y + vec2.y;
     v.z = vec1.z + vec2.z;
@@ -65,14 +65,14 @@ Vec4 add_vec4(const Vec4 vec1, const Vec4 vec2) {
 }
 
 Vec2 sub_vec2(const Vec2 vec1, const Vec2 vec2) {
-    Vec2 v = { 0, 0 };
+    Vec2 v = { 0 };
     v.x = vec1.x - vec2.x;
     v.y = vec1.y - vec2.y;
     return v;
 }
 
 Vec3 sub_vec3(const Vec3 vec1, const Vec3 vec2) {
-    Vec3 v = { 0, 0, 0 };
+    Vec3 v = { 0 };
     v.x = vec1.x - vec2.x;
     v.y = vec1.y - vec2.y;
     v.z = vec1.z - vec2.z;
@@ -80,7 +80,7 @@ Vec3 sub_vec3(const Vec3 vec1, const Vec3 vec2) {
 }
 
 Vec4 sub_vec4(const Vec4 vec1, const Vec4 vec2) {
-    Vec4 v = { 0, 0, 0, 0 };
+    Vec4 v = { 0 };
     v.x = vec1.x - vec2.x;
     v.y = vec1.y - vec2.y;
     v.z = vec1.z - vec2.z;
@@ -98,18 +98,6 @@ Vec3 scale_vec3(const Vec3 vec1, const float s) {
 
 Vec4 scale_vec4(const Vec4 vec1, const float s) {
     return (Vec4){ vec1.x * s, vec1.y * s, vec1.z * s, vec1.w * s };
-}
-
-Vec2 mul_vec2(const Vec2 vec1, const Vec2 vec2) {
-    return (Vec2){ vec1.x * vec2.x, vec1.y * vec2.y };
-}
-
-Vec3 mul_vec3(const Vec3 vec1, const Vec3 vec2) {
-    return (Vec3){ vec1.x * vec2.x, vec1.y * vec2.y, vec1.z * vec2.z };
-}
-
-Vec4 mul_vec4(const Vec4 vec1, const Vec4 vec2) {
-    return (Vec4){ vec1.x * vec2.x, vec1.y * vec2.y, vec1.z * vec2.z, vec1.w * vec2.w };
 }
 
 float dot_vec2(const Vec2 vec1, const Vec2 vec2) {
@@ -137,7 +125,7 @@ Vec4 perspective_vec(const Vec4 vec1) {
         return vec1; // w is too low
     }
 
-    float inv_w = 1 / vec1.w;
+    const float inv_w = 1 / vec1.w;
 
     Vec4 v = { 0 };
     v.x = vec1.x * inv_w;
@@ -169,7 +157,7 @@ float sqlen_vec3(const Vec3 vec1) {
 }
 
 float sqlen_vec4(const Vec4 vec1) {
-    return vec1.x * vec1.x + vec1.y * vec1.y + vec1.z * vec1.z;
+    return vec1.x * vec1.x + vec1.y * vec1.y + vec1.z * vec1.z + vec1.w * vec1.w;
 }
 
 Vec2 normalize_vec2(const Vec2 vec1) {
@@ -305,8 +293,8 @@ Vec4 mul_mat_with_vec(const Mat4 mat1, const Vec4 vec1) {
 
     v.x = vec1.x * mat1.m[0][0] + vec1.y * mat1.m[1][0] + vec1.z * mat1.m[2][0] + vec1.w * mat1.m[3][0];
     v.y = vec1.x * mat1.m[0][1] + vec1.y * mat1.m[1][1] + vec1.z * mat1.m[2][1] + vec1.w * mat1.m[3][1];
-    v.z = vec1.z * mat1.m[0][2] + vec1.y * mat1.m[1][2] + vec1.z * mat1.m[2][2] + vec1.w * mat1.m[3][2];
-    v.w = vec1.z * mat1.m[0][3] + vec1.y * mat1.m[1][3] + vec1.z * mat1.m[2][3] + vec1.w * mat1.m[3][3];
+    v.z = vec1.x * mat1.m[0][2] + vec1.y * mat1.m[1][2] + vec1.z * mat1.m[2][2] + vec1.w * mat1.m[3][2];
+    v.w = vec1.x * mat1.m[0][3] + vec1.y * mat1.m[1][3] + vec1.z * mat1.m[2][3] + vec1.w * mat1.m[3][3];
 
     return v;
 }
@@ -472,14 +460,14 @@ Mat4 perspective_mat(const float fov, const float aspect, const float near, cons
 
     float tan_fov = tanf(fov * 0.5f);
     float inv_tan = 1.0f / tan_fov;
-    float inv_diff = 1 / (far - near);
+    float inv_diff = 1.0f / (far - near);
 
     m.m[0][0] = inv_tan / aspect;
     m.m[1][1] = 1.0f * inv_tan;
     m.m[2][2] = -(far + near) * inv_diff;
-    m.m[3][2] = -(2.0f * far * near) * inv_diff;
-    m.m[2][3] = -1.0f;
-    m.m[3][3] = 0;
+    m.m[2][3] = -(2.0f * far * near) * inv_diff;
+    m.m[3][2] = -1.0f;
+    m.m[3][3] = 0.0f;
 
     return m;
 }

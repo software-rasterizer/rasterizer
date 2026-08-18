@@ -85,7 +85,7 @@ Mat4 viewport_mat4(const float width, const float height) {
     Mat4 m = identity();
 
     m.m[0][0] = width * 0.5f;
-    m.m[1][1] = -height * 0.5f;
+    m.m[1][1] = height * 0.5f;
     m.m[2][2] = 1.0f;
     m.m[3][0] = width * 0.5f;
     m.m[3][1] = height * 0.5f;
@@ -97,7 +97,7 @@ Mat4 viewport_mat4(const float width, const float height) {
 // rendering pipeline
 void render(const ObjMesh* mesh, const Transform transform, Display* display) {
     const Mat4 model = model_mat4(transform);
-    const Mat4 camera = camera_mat4((Vec3){ 0, 0, 5 }, (Vec3){ 0, 0, 0 }); // constants for now
+    const Mat4 camera = camera_mat4((Vec3){ 0, 0,  1.2f }, (Vec3){ 0, 0, 0 }); // constants for now
     const Mat4 projection = perspective_mat(60.0f, (float) RASTERIZER_WIDTH / RASTERIZER_HEIGHT, 0.1f, 100.0f);
     const Mat4 viewport = viewport_mat4(RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
 

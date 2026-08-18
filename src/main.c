@@ -34,16 +34,17 @@ int main(int argc, char** argv) {
     Display* display = getDisplay();
 
     printf("Loading mesh\n");
-    ObjMesh loaded_mesh = parse_obj_file("./objects/floor.obj");
+    ObjMesh loaded_mesh = parse_obj_file("./objects/diablo3_pose.obj");
     printf("%zu %zu %zu %zu\n", loaded_mesh.pos_count, loaded_mesh.tex_count, loaded_mesh.norm_count, loaded_mesh.tri_count);
 
     // identity transofmr, no rotations and origin at 0,0,0
-    Transform transform = {
+    const Transform transform = {
         { 0.0f, 0.0f, 0.0f },
         { 0.0f, 0.0f, 0.0f },
         { 1.0f, 1.0f, 1.0f }
     };
     render(&loaded_mesh, transform, display);
+    printf("Mesh loaded\n");
 
     bool quit = false;
     SDL_Event event;
