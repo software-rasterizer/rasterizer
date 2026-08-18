@@ -104,11 +104,11 @@ void reserve_tri(ObjMesh* mesh) {
     }
 }
 
-void parse_vertex(char* current, ObjMesh* mesh, long long remaining) {
+void parse_vertex(char* current, ObjMesh* mesh, const long long remaining) {
     // v 1 1 0 [1]
     // v 0.5 -0.5 [0.25]
 
-    char* nextLine = memchr(current, '\n', remaining); // we can always assume there's a next line
+    const char* nextLine = memchr(current, '\n', remaining); // we can always assume there's a next line
     Vec4 v = { 0 };
 
     // strtof jumps to end of next whitespace
@@ -116,10 +116,7 @@ void parse_vertex(char* current, ObjMesh* mesh, long long remaining) {
     v.y = strtof(current, &current);
     v.z = strtof(current, &current);
 
-    // TODO: all of this is 0
-    printf("%f %f %f\n", v.x, v.y, v.z);
-
-    char c = *current;
+    const char c = *current;
     if (current < nextLine && (isdigit(c) || c == '-' || c == '+' || c == '.')) {
         v.w = strtof(current, &current);
     } else {
@@ -134,7 +131,7 @@ void parse_tex(char* current, ObjMesh* mesh, long long remaining) {
     // vt 0.500 [0] [0]
     // vt 0.500 1 1
 
-    char* nextLine = memchr(current, '\n', remaining); // we can always assume there's a next line
+    const char* nextLine = memchr(current, '\n', remaining); // we can always assume there's a next line
     Vec3 vec = { 0 };
     vec.x = strtof(current, &current);
 
@@ -166,7 +163,7 @@ void parse_normal(char* current, ObjMesh* mesh, long long remaining) {
 }
 
 void parse_face(char* current, ObjMesh* mesh, long long remaining) {
-    char* nextLine = memchr(current, '\n', remaining); // we can always assume there's a next line
+    const char* nextLine = memchr(current, '\n', remaining); // we can always assume there's a next line
 
     uint16_t corner_length = 16;
     uint16_t corner_count = 0;
@@ -296,15 +293,15 @@ ObjMesh parse_obj_file(char* fp) {
                 if (current[1] == ' ') {
                     // v
                     reserve_pos(&mesh);
-                    parse_vertex(current, &mesh, remaining);
+                    parse_vertex(current + 2, &mesh, remaining);
                 } else if (current[1] == 't') {
                     // vt
                     reserve_tex(&mesh);
-                    parse_tex(current, &mesh, remaining);
+                    parse_tex(current + 2, &mesh, remaining);
                 } else if (current[1] == 'n') {
                     // vn
                     reserve_norm(&mesh);
-                    parse_normal(current, &mesh, remaining);
+                    parse_normal(current + 2, &mesh, remaining);
                 }
                 break;
             case 'f':
