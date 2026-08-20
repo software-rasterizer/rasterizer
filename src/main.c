@@ -35,10 +35,10 @@ int main(int argc, char** argv) {
 
     printf("Loading mesh\n");
     ObjMesh loaded_mesh = parse_obj_file("./objects/diablo3_pose.obj");
-    printf("%zu %zu %zu %zu\n", loaded_mesh.pos_count, loaded_mesh.tex_count, loaded_mesh.norm_count, loaded_mesh.tri_count);
+    printf("loaded: %zu %zu %zu %zu\n", loaded_mesh.pos_count, loaded_mesh.tex_count, loaded_mesh.norm_count, loaded_mesh.tri_count);
 
     // identity transofmr, no rotations and origin at 0,0,0
-    const Transform transform = {
+    Transform transform = {
         { 0.0f, 0.0f, 0.0f },
         { 0.0f, 0.0f, 0.0f },
         { 1.0f, 1.0f, 1.0f }
@@ -48,6 +48,7 @@ int main(int argc, char** argv) {
 
     bool quit = false;
     SDL_Event event;
+    float rotation = 0;
 
     while (!quit) {
         while (SDL_PollEvent(&event)) {
@@ -58,6 +59,10 @@ int main(int argc, char** argv) {
 
         // clear window
         SDL_RenderClear(renderer);
+
+        transform.rot = (Vec3){ 0.0f, rotation, 0.0f };
+        render(&loaded_mesh, transform, display);
+        rotation += 0.01f;
 
         SDL_UpdateTexture(screenTexture, nullptr, display, RASTERIZER_WIDTH * 4);
         SDL_RenderTexture(renderer, screenTexture, nullptr, nullptr);
