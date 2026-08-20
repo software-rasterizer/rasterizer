@@ -4,15 +4,15 @@
 #include "rasterizer.h"
 
 #include <math.h>
-#include <stdio.h>
+#include <stdlib.h>
 
 
 void render_triangle(Pixel a, Pixel b, Pixel c, Display* display) {
     // calculate bounding box
-    const uint16_t minX = threeMin(a.pos.x, b.pos.x, c.pos.x);
-    const uint16_t minY = threeMin(a.pos.y, b.pos.y, c.pos.y);
-    const uint16_t maxX = threeMax(a.pos.x, b.pos.x, c.pos.x);
-    const uint16_t maxY = threeMax(a.pos.y, b.pos.y, c.pos.y);
+    const uint16_t minX = three_min(a.pos.x, b.pos.x, c.pos.x);
+    const uint16_t minY = three_min(a.pos.y, b.pos.y, c.pos.y);
+    const uint16_t maxX = three_max(a.pos.x, b.pos.x, c.pos.x);
+    const uint16_t maxY = three_max(a.pos.y, b.pos.y, c.pos.y);
 
     // calculate area; division by 2 unnecessary
     int64_t area = edge_function(a.pos, b.pos, c.pos);
@@ -51,6 +51,34 @@ void render_triangle(Pixel a, Pixel b, Pixel c, Display* display) {
             }
         }
     }
+}
+
+// calc bbox
+BoundingBox calculate_bounding_box(const ObjMesh* mesh) {
+    BoundingBox box = { 0 };
+    if (mesh->tri_count == 0) return box;
+
+    box.min = box.max = (Vec3){ mesh->positions[0].x, mesh->positions[0].y, mesh->positions[0].z };
+
+    for (int i = 0; i < mesh->pos_count; i++) {
+        const Vec4 pos = mesh->positions[i];
+
+        if (pos.x > box.max.x) box.max.x = pos.x;
+        if (pos.x < box.min.x) box.min.x = pos.x;
+        if (pos.y > box.max.y) box.max.y = pos.y;
+        if (pos.y < box.min.y) box.min.y = pos.y;
+        if (pos.z > box.max.z) box.max.z = pos.z;
+        if (pos.z < box.min.z) box.min.z = pos.z;
+    }
+
+    box.center.x = (box.max.x + box.min.x) * 0.5f;
+    box.center.y = (box.max.y + box.min.y) * 0.5f;
+    box.center.z = (box.max.z + box.min.z) * 0.5f;
+    box.size.x = box.max.x - box.min.x;
+    box.size.y = box.max.y - box.min.y;
+    box.size.z = box.max.z - box.min.z;
+
+    return box;
 }
 
 // 1. model to world
@@ -96,9 +124,15 @@ Mat4 viewport_mat4(const float width, const float height) {
 
 // rendering pipeline
 void render(const ObjMesh* mesh, const Transform transform, Display* display) {
+    clear_display(display);
+
+    const BoundingBox bbox = calculate_bounding_box(mesh);
+    const float max_size = fmaxf(bbox.size.x, fmaxf(bbox.size.y, bbox.size.z));
+    const float camera_z = max_size * Z_MULTIPLIER;
+
     const Mat4 model = model_mat4(transform);
-    const Mat4 camera = camera_mat4((Vec3){ 0, 0,  1.2f }, (Vec3){ 0, 0, 0 }); // constants for now
-    const Mat4 projection = perspective_mat(60.0f, (float) RASTERIZER_WIDTH / RASTERIZER_HEIGHT, 0.1f, 100.0f);
+    const Mat4 camera = camera_mat4((Vec3){ 0, 0, camera_z }, bbox.center); // constants for now
+    const Mat4 projection = perspective_mat(10.0f, (float) RASTERIZER_WIDTH / RASTERIZER_HEIGHT, 0.1f, 100.0f);
     const Mat4 viewport = viewport_mat4(RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
 
     // 3 fis per triangle
