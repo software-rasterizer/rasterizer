@@ -4,10 +4,11 @@
 #include "rasterizer.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 
-void render_triangle(Pixel a, Pixel b, Pixel c, Display* display) {
+void render_triangle(const Pixel a, Pixel b, Pixel c, Display* display) {
     // calculate bounding box
     const uint16_t minX = three_min(a.pos.x, b.pos.x, c.pos.x);
     const uint16_t minY = three_min(a.pos.y, b.pos.y, c.pos.y);
@@ -27,27 +28,27 @@ void render_triangle(Pixel a, Pixel b, Pixel c, Display* display) {
 
     for (uint16_t y = minY; y <= maxY; y++) {
         for (uint16_t x = minX; x <= maxX; x++) {
-            Point2D p = { x, y };
             // barycentric coordinates
             double u, v, w;
             barycentric((Point2D){ x, y }, a.pos, b.pos, c.pos, &u, &v, &w);
 
             // colors
-            uint8_t rVal = (uint8_t) (u * a.color.r + v * b.color.r + w * c.color.r);
-            uint8_t gVal = (uint8_t) (u * a.color.g + v * b.color.g + w * c.color.g);
-            uint8_t bVal = (uint8_t) (u * a.color.b + v * b.color.b + w * c.color.b);
+            const uint8_t r_val = (uint8_t) (u * a.color.r + v * b.color.r + w * c.color.r);
+            const uint8_t g_val = (uint8_t) (u * a.color.g + v * b.color.g + w * c.color.g);
+            const uint8_t b_val = (uint8_t) (u * a.color.b + v * b.color.b + w * c.color.b);
+            const uint8_t a_val = (uint8_t) (u * a.color.a + v * b.color.a + w * c.color.a);
 
-            bool edge1tl = is_top_left(a.pos, b.pos, false);
-            bool edge2tl = is_top_left(b.pos, c.pos, false);
-            bool edge3tl = is_top_left(c.pos, a.pos, false);
+            const bool edge1tl = is_top_left(a.pos, b.pos, false);
+            const bool edge2tl = is_top_left(b.pos, c.pos, false);
+            const bool edge3tl = is_top_left(c.pos, a.pos, false);
 
-            bool insideU = u > 0 || (u == 0 && edge1tl);
-            bool insideV = v > 0 || (v == 0 && edge2tl);
-            bool insideW = w > 0 || (w == 0 && edge3tl);
+            const bool inside_u = u > 0 || (u == 0 && edge1tl);
+            const bool inside_v = v > 0 || (v == 0 && edge2tl);
+            const bool inside_w = w > 0 || (w == 0 && edge3tl);
 
             // render if it's completely inside
-            if (insideU && insideV && insideW) {
-                put_pixel((Pixel){ x, y, rVal, gVal, bVal, 255 }, display);
+            if (inside_u && inside_v && inside_w) {
+                put_pixel((Pixel){ x, y, r_val, g_val, b_val, a_val }, display);
             }
         }
     }
@@ -128,11 +129,12 @@ void render(const ObjMesh* mesh, const Transform transform, Display* display) {
 
     const BoundingBox bbox = calculate_bounding_box(mesh);
     const float max_size = fmaxf(bbox.size.x, fmaxf(bbox.size.y, bbox.size.z));
+    const float inv_max_size = 1 / max_size;
     const float camera_z = max_size * Z_MULTIPLIER;
 
     const Mat4 model = model_mat4(transform);
     const Mat4 camera = camera_mat4((Vec3){ 0, 0, camera_z }, bbox.center); // constants for now
-    const Mat4 projection = perspective_mat(10.0f, (float) RASTERIZER_WIDTH / RASTERIZER_HEIGHT, 0.1f, 100.0f);
+    const Mat4 projection = perspective_mat(10.0f, (float) 16 / 9, 0.1f, 100.0f);
     const Mat4 viewport = viewport_mat4(RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
 
     // 3 fis per triangle
