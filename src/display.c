@@ -13,10 +13,10 @@ Display* getDisplay() {
 }
 
 void put_pixel(const Pixel p, Display* display) {
-    if (p.pos.x > RASTERIZER_WIDTH || p.pos.x < 0) {
+    if (p.pos.x >= RASTERIZER_WIDTH || p.pos.x < 0) {
         return;
     }
-    if (p.pos.y > RASTERIZER_HEIGHT || p.pos.y < 0) {
+    if (p.pos.y >= RASTERIZER_HEIGHT || p.pos.y < 0) {
         return;
     }
 

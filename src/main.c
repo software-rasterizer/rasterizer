@@ -30,6 +30,7 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    SDL_GL_SetSwapInterval(0);
     SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
     Display* display = getDisplay();
 
@@ -69,7 +70,6 @@ int main(int argc, char** argv) {
 
         // render current frame
         SDL_RenderPresent(renderer);
-        SDL_Delay(16); // 16ms => 60fps
     }
 
     // cleanup window and renderer and quit SDL

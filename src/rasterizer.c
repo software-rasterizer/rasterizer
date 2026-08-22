@@ -129,7 +129,6 @@ void render(const ObjMesh* mesh, const Transform transform, Display* display) {
 
     const BoundingBox bbox = calculate_bounding_box(mesh);
     const float max_size = fmaxf(bbox.size.x, fmaxf(bbox.size.y, bbox.size.z));
-    const float inv_max_size = 1 / max_size;
     const float camera_z = max_size * Z_MULTIPLIER;
 
     const Mat4 model = model_mat4(transform);
@@ -169,9 +168,16 @@ void render(const ObjMesh* mesh, const Transform transform, Display* display) {
         Vec4 screen1 = mul_mat_with_vec(viewport, perspective_vec(proj1));
         Vec4 screen2 = mul_mat_with_vec(viewport, perspective_vec(proj2));
 
-        Pixel p0 = { (uint16_t) roundf(screen0.x), (uint16_t) roundf(screen0.y), 255, 0, 0, 255 };
-        Pixel p1 = { (uint16_t) roundf(screen1.x), (uint16_t) roundf(screen1.y), 255, 0, 0, 255 };
-        Pixel p2 = { (uint16_t) roundf(screen2.x), (uint16_t) roundf(screen2.y), 255, 0, 0, 255 };
+        int16_t x0 = (int16_t) roundf(screen0.x);
+        int16_t x1 = (int16_t) roundf(screen1.x);
+        int16_t x2 = (int16_t) roundf(screen2.x);
+        int16_t y0 = (int16_t) roundf(screen0.y);
+        int16_t y1 = (int16_t) roundf(screen1.y);
+        int16_t y2 = (int16_t) roundf(screen2.y);
+
+        Pixel p0 = { x0 > 0 ? (uint16_t) x0 : 0, y0 > 0 ? (uint16_t) y0 : 0, 255, 0, 0, 255 };
+        Pixel p1 = { x1 > 0 ? (uint16_t) x1 : 0, y1 > 0 ? (uint16_t) y1 : 0, 255, 0, 0, 255 };
+        Pixel p2 = { x2 > 0 ? (uint16_t) x2 : 0, y2 > 0 ? (uint16_t) y2 : 0, 255, 0, 0, 255 };
 
         render_triangle(p0, p1, p2, display);
     }
