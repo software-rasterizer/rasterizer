@@ -2,20 +2,53 @@
 #include <stdlib.h>
 #include <SDL3/SDL.h>
 #include "display.h"
+#include "line.h"
 #include "objloader.h"
 #include "rasterizer.h"
 #include "types.h"
 
-#define WIDTH 1024
-#define HEIGHT 512
+
+// helper func
+void show_commands() {
+    printf("Available modes:\n\n");
+    printf("line - Render a line\n");
+    printf("Usage: rasterizer line x1 y1 x2 y2\n");
+    printf("Example: rasterizer line 0 0 100 100\n\n");
+    printf("triangle - Render a triangle\n");
+    printf("Usage: rasterizer triangle x1 y1 x2 y2 x3 y3\n");
+    printf("Example: rasterizer triangle 0 0 200 300 100 200\n\n");
+    printf("model - Render a .obj model\n");
+    printf("Usage: rasterizer model <path_to_model>\n");
+    printf("Example: rasterizer model model.obj\n\n");
+    printf("help - Display this output.");
+}
 
 
 int main(int argc, char** argv) {
+    if (argc < 2) {
+        fprintf(stderr, "Not enough arguments specified.");
+        return 1;
+    }
+
+    const char* mode = argv[1];
+    const char modes[] = {'l', 't', 'm', 'h'};
+    bool valid = false;
+    for (int i = 0; i < sizeof modes; i++) {
+        if (*mode == modes[i]) {
+            valid = true;
+        }
+    }
+
+    if (!valid) {
+        fprintf(stderr, "Invalid command: %s\n", argv[1]);
+        show_commands();
+    }
+
     // initialize SDL
     SDL_Init(SDL_INIT_VIDEO);
 
     // create window to render to
-    SDL_Window* win = SDL_CreateWindow("Rasterizer", WIDTH, HEIGHT, 0);
+    SDL_Window* win = SDL_CreateWindow("Rasterizer", RASTERIZER_WIDTH, RASTERIZER_HEIGHT, SDL_WINDOW_RESIZABLE);
     if (win == nullptr) {
         fprintf(stderr, "Error initializing window %s", SDL_GetError());
         SDL_Quit();
@@ -30,40 +63,90 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    SDL_GL_SetSwapInterval(0);
+    SDL_GL_SetSwapInterval(0);  // disable vsync, refresh rate should not be a limit
     SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
     Display* display = getDisplay();
+    ObjMesh loaded_mesh;
 
-    printf("Loading mesh\n");
-    ObjMesh loaded_mesh = parse_obj_file("./objects/diablo3_pose.obj");
-    printf("loaded: %zu %zu %zu %zu\n", loaded_mesh.pos_count, loaded_mesh.tex_count, loaded_mesh.norm_count, loaded_mesh.tri_count);
+    switch (*mode) {
+        case 'l': {
+            // render line, needs 4 additional inputs
+            if (argc < 6) {
+                fprintf(stderr, "Not enough arguments specified for line. Check help for usage\n");
+                return 1;
+            }
 
-    // identity transofmr, no rotations and origin at 0,0,0
-    Transform transform = {
-        { 0.0f, 0.0f, 0.0f },
-        { 0.0f, 0.0f, 0.0f },
-        { 1.0f, 1.0f, 1.0f }
-    };
-    render(&loaded_mesh, transform, display);
-    printf("Mesh loaded\n");
+            uint16_t x1 = strtol(argv[2], nullptr, 10);
+            uint16_t y1 = strtol(argv[3], nullptr, 10);
+            uint16_t x2 = strtol(argv[4], nullptr, 10);
+            uint16_t y2 = strtol(argv[5], nullptr, 10);
+            draw_line( (Point2D) { x1, y1 }, (Point2D) { x2, y2 }, display);
+
+        }
+            break;
+        case 't': {
+            // render triangle, needs 6 additional inputs
+            if (argc < 8) {
+                fprintf(stderr, "Not enough arguments specified for triangle. Check help for usage.\n");
+                return 1;
+            }
+
+            const uint16_t x1 = strtol(argv[2], nullptr, 10);
+            const uint16_t y1 = strtol(argv[3], nullptr, 10);
+            const uint16_t x2 = strtol(argv[4], nullptr, 10);
+            const uint16_t y2 = strtol(argv[5], nullptr, 10);
+            const uint16_t x3 = strtol(argv[5], nullptr, 10);
+            const uint16_t y3 = strtol(argv[5], nullptr, 10);
+            render_triangle( (Pixel){x1, y1, 255, 0, 0, 255}, (Pixel){ x2, y2, 255, 0, 0, 255}, (Pixel){ x3, y3, 255, 0, 0, 255 }, display);
+        }
+            break;
+        case 'm':
+            // render model
+            if (argc < 3) {
+                fprintf(stderr, "File name must be specified.\n");
+                return 1;
+            }
+
+            char* fp = argv[2];
+
+            printf("Loading mesh...\n");
+            loaded_mesh = parse_obj_file(fp);
+            printf("Loaded: %zu vertices %zu texture points %zu normals %zu faces\n", loaded_mesh.pos_count, loaded_mesh.tex_count, loaded_mesh.norm_count, loaded_mesh.tri_count);
+
+            // identity transofmr, no rotations and origin at 0,0,0
+            const Transform transform = {
+                { 0.0f, 0.0f, 0.0f },
+                { 0.0f, 0.0f, 0.0f },
+                { 1.0f, 1.0f, 1.0f }
+            };
+            render(&loaded_mesh, transform, display);
+            printf("Mesh loaded\n");
+
+            break;
+        case 'h':
+            show_commands();
+            return 0;
+        default:
+            fprintf(stderr, "Unknown error when parsing mode.");
+            return 1;
+    }
 
     bool quit = false;
     SDL_Event event;
-    float rotation = 0;
 
     while (!quit) {
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
                 quit = true;
+            } else if (event.type == SDL_EVENT_WINDOW_RESIZED) {
+
             }
         }
 
         // clear window
         SDL_RenderClear(renderer);
 
-        transform.rot = (Vec3){ 0.0f, rotation, 0.0f };
-        render(&loaded_mesh, transform, display);
-        rotation += 0.01f;
+        // TODO: add more controls when rendering model, use globals
 
         SDL_UpdateTexture(screenTexture, nullptr, display, RASTERIZER_WIDTH * 4);
         SDL_RenderTexture(renderer, screenTexture, nullptr, nullptr);

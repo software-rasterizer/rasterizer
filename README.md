@@ -5,8 +5,23 @@
 width: ``1024`` (see RASTERIZER_WIDTH) <br>
 height: ``512`` (see RASTERIZER_HEIGHT) <br>
 coordinate system: ``right-hand`` <br>
-matricies: ``row-major``
+matricies: ``row-major`` <br>
+camera: looking at negative Z
 
+## Commands
+
+Available commands: ``line``, ``triangle``, ``model``
+
+General Usage: ``rasterizer.exe <command>``
+
+``line``: draw a line<br>
+Usage: ``rasterizer.exe line x1 y1 x2 y2``<br>
+
+``triangle``: draw a triangle<br>
+Usage: ``rasterizer.exe triangle x1 y1 x2 y2 x3 y3``<br>
+
+``model``: render a model <br>
+Usage: ``rasterizer.exe model <path_to_model>``<br>
 
 ## Optimizations
 
