@@ -458,9 +458,9 @@ Mat4 look_at(const Vec3 from, const Vec3 to, const Vec3 arbitrary_up) {
 Mat4 perspective_mat(const float fov, const float aspect, const float near, const float far) {
     Mat4 m = identity();
 
-    float tan_fov = tanf(fov * 0.5f);
-    float inv_tan = 1.0f / tan_fov;
-    float inv_diff = 1.0f / (far - near);
+    const float tan_fov = tanf(fov * 0.5f);
+    const float inv_tan = 1.0f / tan_fov;
+    const float inv_diff = 1.0f / (far - near);
 
     m.m[0][0] = inv_tan / aspect;
     m.m[1][1] = 1.0f * inv_tan;

@@ -4,7 +4,6 @@
 #include "rasterizer.h"
 
 #include <math.h>
-#include <stdio.h>
 #include <stdlib.h>
 
 
@@ -114,7 +113,7 @@ Mat4 viewport_mat4(const float width, const float height) {
     Mat4 m = identity();
 
     m.m[0][0] = width * 0.5f;
-    m.m[1][1] = height * 0.5f;
+    m.m[1][1] = -height * 0.5f;
     m.m[2][2] = 1.0f;
     m.m[3][0] = width * 0.5f;
     m.m[3][1] = height * 0.5f;
@@ -133,7 +132,7 @@ void render(const ObjMesh* mesh, const Transform transform, Display* display) {
 
     const Mat4 model = model_mat4(transform);
     const Mat4 camera = camera_mat4((Vec3){ 0, 0, camera_z }, bbox.center); // constants for now
-    const Mat4 projection = perspective_mat(10.0f, (float) 16 / 9, 0.1f, 100.0f);
+    const Mat4 projection = perspective_mat(M_PI / 3.0f, (float) 16 / 9, 0.1f, 10.0f);  // M_PI / 3 is approx 60 deg
     const Mat4 viewport = viewport_mat4(RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
 
     // 3 fis per triangle
@@ -143,7 +142,7 @@ void render(const ObjMesh* mesh, const Transform transform, Display* display) {
         const FaceIndex fi1 = mesh->triangles[t + 1];
         const FaceIndex fi2 = mesh->triangles[t + 2];
 
-        // model space
+        // model space, 1-based index
         const Vec4 model0 = mesh->positions[fi0.v - 1];
         const Vec4 model1 = mesh->positions[fi1.v - 1];
         const Vec4 model2 = mesh->positions[fi2.v - 1];
