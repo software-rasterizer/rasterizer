@@ -20,7 +20,7 @@ void show_commands() {
     printf("model - Render a .obj model\n");
     printf("Usage: rasterizer model <path_to_model>\n");
     printf("Example: rasterizer model model.obj\n\n");
-    printf("help - Display this output.");
+    printf("help - Display this output.\n");
 }
 
 
@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
     }
 
     const char* mode = argv[1];
-    const char modes[] = {'l', 't', 'm', 'h'};
+    constexpr char modes[] = { 'l', 't', 'm', 'h' };
     bool valid = false;
     for (int i = 0; i < sizeof modes; i++) {
         if (*mode == modes[i]) {
@@ -63,10 +63,15 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    SDL_GL_SetSwapInterval(0);  // disable vsync, refresh rate should not be a limit
+    SDL_GL_SetSwapInterval(0); // disable vsync, refresh rate should not be a limit
     SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
     Display* display = getDisplay();
     ObjMesh loaded_mesh;
+    Transform transform = {
+        { 0.0f, 0.0f, 0.0f },
+        { 0.0f, 0.0f, 0.0f },
+        { 1.0f, 1.0f, 1.0f }
+    };
 
     switch (*mode) {
         case 'l': {
@@ -80,10 +85,9 @@ int main(int argc, char** argv) {
             uint16_t y1 = strtol(argv[3], nullptr, 10);
             uint16_t x2 = strtol(argv[4], nullptr, 10);
             uint16_t y2 = strtol(argv[5], nullptr, 10);
-            draw_line( (Point2D) { x1, y1 }, (Point2D) { x2, y2 }, display);
-
+            draw_line((Point2D){ x1, y1 }, (Point2D){ x2, y2 }, display);
         }
-            break;
+        break;
         case 't': {
             // render triangle, needs 6 additional inputs
             if (argc < 8) {
@@ -97,9 +101,10 @@ int main(int argc, char** argv) {
             const uint16_t y2 = strtol(argv[5], nullptr, 10);
             const uint16_t x3 = strtol(argv[5], nullptr, 10);
             const uint16_t y3 = strtol(argv[5], nullptr, 10);
-            render_triangle( (Pixel){x1, y1, 255, 0, 0, 255}, (Pixel){ x2, y2, 255, 0, 0, 255}, (Pixel){ x3, y3, 255, 0, 0, 255 }, display);
+            render_triangle((Pixel){ x1, y1, 255, 0, 0, 255 }, (Pixel){ x2, y2, 255, 0, 0, 255 },
+                            (Pixel){ x3, y3, 255, 0, 0, 255 }, display);
         }
-            break;
+        break;
         case 'm':
             // render model
             if (argc < 3) {
@@ -111,14 +116,10 @@ int main(int argc, char** argv) {
 
             printf("Loading mesh...\n");
             loaded_mesh = parse_obj_file(fp);
-            printf("Loaded: %zu vertices %zu texture points %zu normals %zu faces\n", loaded_mesh.pos_count, loaded_mesh.tex_count, loaded_mesh.norm_count, loaded_mesh.tri_count);
+            printf("Loaded: %zu vertices %zu texture points %zu normals %zu faces\n", loaded_mesh.pos_count,
+                   loaded_mesh.tex_count, loaded_mesh.norm_count, loaded_mesh.tri_count);
 
             // identity transofmr, no rotations and origin at 0,0,0
-            const Transform transform = {
-                { 0.0f, 0.0f, 0.0f },
-                { 0.0f, 0.0f, 0.0f },
-                { 1.0f, 1.0f, 1.0f }
-            };
             render(&loaded_mesh, transform, display);
             printf("Mesh loaded\n");
 
@@ -134,19 +135,45 @@ int main(int argc, char** argv) {
     bool quit = false;
     SDL_Event event;
 
+
     while (!quit) {
         while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_EVENT_QUIT) {
-                quit = true;
-            } else if (event.type == SDL_EVENT_WINDOW_RESIZED) {
+            switch (event.type) {
+                case SDL_EVENT_QUIT:
+                    quit = true;
+                    break;
+                case SDL_EVENT_KEY_DOWN: {
+                    const bool* keystate = SDL_GetKeyboardState(nullptr);
 
+                    if (keystate[SDL_SCANCODE_W]) {
+                        printf("W\n");
+                        transform.rot.x += .1f;
+                    }
+                    if (keystate[SDL_SCANCODE_S]) {
+                        printf("S\n");
+                        transform.rot.x -= .1f;
+                    }
+                    if (keystate[SDL_SCANCODE_A]) {
+                        printf("A\n");
+                        transform.rot.y += .1f;
+                    }
+                    if (keystate[SDL_SCANCODE_D]) {
+                        printf("D\n");
+                        transform.rot.y -= .1f;
+                    }
+                }
+                    break;
+                default:
+                    break;
             }
         }
 
         // clear window
         SDL_RenderClear(renderer);
 
-        // TODO: add more controls when rendering model, use globals
+        if (*mode == 'm') {
+            render(&loaded_mesh, transform, display);
+        }
 
         SDL_UpdateTexture(screenTexture, nullptr, display, RASTERIZER_WIDTH * 4);
         SDL_RenderTexture(renderer, screenTexture, nullptr, nullptr);
