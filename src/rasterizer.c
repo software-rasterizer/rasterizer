@@ -53,8 +53,44 @@ void render_triangle(const Pixel a, Pixel b, Pixel c, Display* display) {
     }
 }
 
-// calc bbox
-BoundingBox calculate_bounding_box(const ObjMesh* mesh) {
+void center_bounding_box(BoundingBox* box) {
+    box->center.x = (box->max.x + box->min.x) * 0.5f;
+    box->center.y = (box->max.y + box->min.y) * 0.5f;
+    box->center.z = (box->max.z + box->min.z) * 0.5f;
+    box->size.x = box->max.x - box->min.x;
+    box->size.y = box->max.y - box->min.y;
+    box->size.z = box->max.z - box->min.z;
+}
+
+BoundingBox get_max_bounding_max(ObjMesh* mesh1, const BoundingBox bbox2) {
+    BoundingBox max_bbox;
+    const BoundingBox bbox1 = calculate_bounding_box(mesh1);
+
+    if (bbox1.min.x < bbox2.min.x) max_bbox.min.x = bbox1.min.x;
+    else max_bbox.min.x = bbox2.min.x;
+
+    if (bbox1.min.y < bbox2.min.y) max_bbox.min.y = bbox1.min.y;
+    else max_bbox.min.y = bbox2.min.y;
+
+    if (bbox1.min.z < bbox2.min.z) max_bbox.min.z = bbox1.min.z;
+    else max_bbox.min.z = bbox2.min.z;
+
+    if (bbox1.max.x > bbox2.max.x) max_bbox.max.x = bbox1.max.x;
+    else max_bbox.max.x = bbox2.max.x;
+
+    if (bbox1.max.y > bbox2.max.y) max_bbox.max.y = bbox1.max.y;
+    else max_bbox.max.y = bbox2.max.y;
+
+    if (bbox1.max.z > bbox2.max.z) max_bbox.max.z = bbox1.max.z;
+    else max_bbox.max.z = bbox2.max.z;
+
+    center_bounding_box(&max_bbox);
+
+    return max_bbox;
+}
+
+// calc bbox, fairly inefficient
+BoundingBox calculate_bounding_box(ObjMesh* mesh) {
     BoundingBox box = { 0 };
     if (mesh->tri_count == 0) return box;
 
@@ -71,12 +107,7 @@ BoundingBox calculate_bounding_box(const ObjMesh* mesh) {
         if (pos.z < box.min.z) box.min.z = pos.z;
     }
 
-    box.center.x = (box.max.x + box.min.x) * 0.5f;
-    box.center.y = (box.max.y + box.min.y) * 0.5f;
-    box.center.z = (box.max.z + box.min.z) * 0.5f;
-    box.size.x = box.max.x - box.min.x;
-    box.size.y = box.max.y - box.min.y;
-    box.size.z = box.max.z - box.min.z;
+    center_bounding_box(&box);
 
     return box;
 }
@@ -123,10 +154,7 @@ Mat4 viewport_mat4(const float width, const float height) {
 }
 
 // rendering pipeline
-void render(const ObjMesh* mesh, const Transform transform, Display* display) {
-    clear_display(display);
-
-    const BoundingBox bbox = calculate_bounding_box(mesh);
+void render(const ObjMesh* mesh, const Transform transform, Display* display, const BoundingBox bbox) {
     const float max_size = fmaxf(bbox.size.x, fmaxf(bbox.size.y, bbox.size.z));
     const float camera_z = max_size * Z_MULTIPLIER;
 

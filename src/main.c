@@ -64,9 +64,15 @@ int main(int argc, char** argv) {
     }
 
     SDL_GL_SetSwapInterval(0); // disable vsync, refresh rate should not be a limit
+
     SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
     Display* display = getDisplay();
+
+    // model
     ObjMesh loaded_mesh;
+    ObjMesh objects[argc - 2];
+    BoundingBox max_bbox = { 0 };
+    // identity transform, no rotations and origin at 0,0,0
     Transform transform = {
         { 0.0f, 0.0f, 0.0f },
         { 0.0f, 0.0f, 0.0f },
@@ -87,7 +93,7 @@ int main(int argc, char** argv) {
             uint16_t y2 = strtol(argv[5], nullptr, 10);
             draw_line((Point2D){ x1, y1 }, (Point2D){ x2, y2 }, display);
         }
-        break;
+            break;
         case 't': {
             // render triangle, needs 6 additional inputs
             if (argc < 8) {
@@ -101,10 +107,15 @@ int main(int argc, char** argv) {
             const uint16_t y2 = strtol(argv[5], nullptr, 10);
             const uint16_t x3 = strtol(argv[5], nullptr, 10);
             const uint16_t y3 = strtol(argv[5], nullptr, 10);
-            render_triangle((Pixel){ x1, y1, 255, 0, 0, 255 }, (Pixel){ x2, y2, 255, 0, 0, 255 },
-                            (Pixel){ x3, y3, 255, 0, 0, 255 }, display);
+
+            render_triangle(
+                (Pixel){ x1, y1, 255, 0, 0, 255 },
+                (Pixel){ x2, y2, 255, 0, 0, 255 },
+                (Pixel){ x3, y3, 255, 0, 0, 255 },
+                display
+            );
         }
-        break;
+            break;
         case 'm':
             // render model
             if (argc < 3) {
@@ -112,15 +123,21 @@ int main(int argc, char** argv) {
                 return 1;
             }
 
-            char* fp = argv[2];
+            printf("Loading meshes...\n");
+            for (int i = 0; i < argc - 2; i++) {
+                objects[i] = parse_obj_file(argv[i + 2]);
+                printf("Loaded model #%d\n%zu vertices %zu texture points %zu normals %zu faces\n", i, objects[i].pos_count, objects[i].tex_count, objects[i].norm_count, objects[i].tri_count);
+            }
 
-            printf("Loading mesh...\n");
-            loaded_mesh = parse_obj_file(fp);
-            printf("Loaded: %zu vertices %zu texture points %zu normals %zu faces\n", loaded_mesh.pos_count,
-                   loaded_mesh.tex_count, loaded_mesh.norm_count, loaded_mesh.tri_count);
+            for (int i = 0; i < argc - 2; i++) {
+                max_bbox = get_max_bounding_max(&objects[i], max_bbox);
+            }
 
-            // identity transofmr, no rotations and origin at 0,0,0
-            render(&loaded_mesh, transform, display);
+            for (int i = 0; i < argc - 2; i++) {
+                render(&objects[i], transform, display, max_bbox);
+                printf("Rendered %d\n", i);
+            }
+
             printf("Mesh loaded\n");
 
             break;
@@ -133,46 +150,41 @@ int main(int argc, char** argv) {
     }
 
     bool quit = false;
-    SDL_Event event;
-
 
     while (!quit) {
+        SDL_Event event;
         while (SDL_PollEvent(&event)) {
             switch (event.type) {
                 case SDL_EVENT_QUIT:
                     quit = true;
-                    break;
-                case SDL_EVENT_KEY_DOWN: {
-                    const bool* keystate = SDL_GetKeyboardState(nullptr);
-
-                    if (keystate[SDL_SCANCODE_W]) {
-                        printf("W\n");
-                        transform.rot.x += .1f;
-                    }
-                    if (keystate[SDL_SCANCODE_S]) {
-                        printf("S\n");
-                        transform.rot.x -= .1f;
-                    }
-                    if (keystate[SDL_SCANCODE_A]) {
-                        printf("A\n");
-                        transform.rot.y += .1f;
-                    }
-                    if (keystate[SDL_SCANCODE_D]) {
-                        printf("D\n");
-                        transform.rot.y -= .1f;
-                    }
-                }
                     break;
                 default:
                     break;
             }
         }
 
+        const bool* keystate = SDL_GetKeyboardState(nullptr);
+
+        // WASD for movement, arrow keys for rotation
+        if (keystate[SDL_SCANCODE_W]) transform.pos.z += .03f;
+        if (keystate[SDL_SCANCODE_S]) transform.pos.z -= .03f;
+        if (keystate[SDL_SCANCODE_A]) transform.pos.x += .03f;
+        if (keystate[SDL_SCANCODE_D]) transform.pos.x -= .03f;
+        if (keystate[SDL_SCANCODE_E]) transform.pos.y += .03f;
+        if (keystate[SDL_SCANCODE_Q]) transform.pos.y -= .03f;
+        if (keystate[SDL_SCANCODE_UP]) transform.rot.x -= .03f;
+        if (keystate[SDL_SCANCODE_DOWN]) transform.rot.x += .03f;
+        if (keystate[SDL_SCANCODE_RIGHT]) transform.rot.y -= .03f;
+        if (keystate[SDL_SCANCODE_LEFT]) transform.rot.y += .03f;
+
         // clear window
         SDL_RenderClear(renderer);
+        clear_display(display);
 
         if (*mode == 'm') {
-            render(&loaded_mesh, transform, display);
+            for (int i = 0; i < argc - 2; i++) {
+                render(&objects[i], transform, display, max_bbox);
+            }
         }
 
         SDL_UpdateTexture(screenTexture, nullptr, display, RASTERIZER_WIDTH * 4);
