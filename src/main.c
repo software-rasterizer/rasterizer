@@ -23,6 +23,22 @@ void show_commands() {
     printf("help - Display this output.\n");
 }
 
+void handle_movement(const bool* keystate, Transform* transform) {
+    // movement
+    if (keystate[SDL_SCANCODE_W]) transform->pos.z += .03f;
+    if (keystate[SDL_SCANCODE_S]) transform->pos.z -= .03f;
+    if (keystate[SDL_SCANCODE_A]) transform->pos.x += .03f;
+    if (keystate[SDL_SCANCODE_D]) transform->pos.x -= .03f;
+    if (keystate[SDL_SCANCODE_E]) transform->pos.y += .03f;
+    if (keystate[SDL_SCANCODE_Q]) transform->pos.y -= .03f;
+
+    // rotation
+    if (keystate[SDL_SCANCODE_UP]) transform->rot.x -= .03f;
+    if (keystate[SDL_SCANCODE_DOWN]) transform->rot.x += .03f;
+    if (keystate[SDL_SCANCODE_RIGHT]) transform->rot.y -= .03f;
+    if (keystate[SDL_SCANCODE_LEFT]) transform->rot.y += .03f;
+}
+
 
 int main(int argc, char** argv) {
     if (argc < 2) {
@@ -33,6 +49,7 @@ int main(int argc, char** argv) {
     const char* mode = argv[1];
     constexpr char modes[] = { 'l', 't', 'm', 'h' };
     bool valid = false;
+
     for (int i = 0; i < sizeof modes; i++) {
         if (*mode == modes[i]) {
             valid = true;
@@ -72,6 +89,7 @@ int main(int argc, char** argv) {
     ObjMesh loaded_mesh;
     ObjMesh objects[argc - 2];
     BoundingBox max_bbox = { 0 };
+
     // identity transform, no rotations and origin at 0,0,0
     Transform transform = {
         { 0.0f, 0.0f, 0.0f },
@@ -79,6 +97,7 @@ int main(int argc, char** argv) {
         { 1.0f, 1.0f, 1.0f }
     };
 
+    // switch mode
     switch (*mode) {
         case 'l': {
             // render line, needs 4 additional inputs
@@ -163,30 +182,22 @@ int main(int argc, char** argv) {
             }
         }
 
-        const bool* keystate = SDL_GetKeyboardState(nullptr);
-
-        // WASD for movement, arrow keys for rotation
-        if (keystate[SDL_SCANCODE_W]) transform.pos.z += .03f;
-        if (keystate[SDL_SCANCODE_S]) transform.pos.z -= .03f;
-        if (keystate[SDL_SCANCODE_A]) transform.pos.x += .03f;
-        if (keystate[SDL_SCANCODE_D]) transform.pos.x -= .03f;
-        if (keystate[SDL_SCANCODE_E]) transform.pos.y += .03f;
-        if (keystate[SDL_SCANCODE_Q]) transform.pos.y -= .03f;
-        if (keystate[SDL_SCANCODE_UP]) transform.rot.x -= .03f;
-        if (keystate[SDL_SCANCODE_DOWN]) transform.rot.x += .03f;
-        if (keystate[SDL_SCANCODE_RIGHT]) transform.rot.y -= .03f;
-        if (keystate[SDL_SCANCODE_LEFT]) transform.rot.y += .03f;
-
-        // clear window
+        // clear display
         SDL_RenderClear(renderer);
         clear_display(display);
 
+        // render model
         if (*mode == 'm') {
             for (int i = 0; i < argc - 2; i++) {
+                const bool* keystate = SDL_GetKeyboardState(nullptr);
+
+                // WASD for movement, arrow keys for rotation
+                handle_movement(keystate, &transform);
                 render(&objects[i], transform, display, max_bbox);
             }
         }
 
+        // pitch = number of bytes per row, 4 bytes per
         SDL_UpdateTexture(screenTexture, nullptr, display, RASTERIZER_WIDTH * 4);
         SDL_RenderTexture(renderer, screenTexture, nullptr, nullptr);
 
