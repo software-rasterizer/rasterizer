@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <SDL3/SDL.h>
+
+#include "benchmark.h"
 #include "display.h"
 #include "line.h"
 #include "objloader.h"
@@ -169,9 +171,13 @@ int main(int argc, char** argv) {
     }
 
     bool quit = false;
+    SDL_Event event;
+
+    // counters
+    const uint64_t freq = SDL_GetPerformanceFrequency();
+    uint64_t last = SDL_GetPerformanceCounter();
 
     while (!quit) {
-        SDL_Event event;
         while (SDL_PollEvent(&event)) {
             switch (event.type) {
                 case SDL_EVENT_QUIT:
@@ -181,6 +187,11 @@ int main(int argc, char** argv) {
                     break;
             }
         }
+
+        // benchmarks
+        const uint64_t now = SDL_GetPerformanceCounter();
+        record_frame_time((double)(now-last) * 1000.0f / freq);
+        last = now;
 
         // clear display
         SDL_RenderClear(renderer);
@@ -204,6 +215,16 @@ int main(int argc, char** argv) {
         // render current frame
         SDL_RenderPresent(renderer);
     }
+
+    // stats
+    BenchmarkResults results = get_benchmarks();
+    printf("\n---- START BENCHMARKS -----\n");
+    printf("Total Frames: %zu\n", results.frames);
+    printf("Benchmarks based on %zu samples:\n", results.sample_count);
+    printf("avg frame time (fps): %fms (%f fps)\n", results.avg_ft, results.avg_fps);
+    printf("min frame time (fps): %fms (%f fps)\n", results.min_ft, results.max_fps);
+    printf("max frame time (fps): %fms (%f fps)\n", results.max_ft, results.min_fps);
+    printf("---- END BENCHMARKS -----\n");
 
     // cleanup window and renderer and quit SDL
     SDL_DestroyRenderer(renderer);
