@@ -1,15 +1,13 @@
 #pragma once
 
 #include <stdint.h>
+#include "constants.h"
 
-#define RASTERIZER_WIDTH 1024
-#define RASTERIZER_HEIGHT 512
-#define Z_MULTIPLIER 5.0f
-#define M_PI 3.14159265358979323846264
 
 // 2D
 typedef struct {
-    uint32_t display[RASTERIZER_HEIGHT][RASTERIZER_WIDTH];  // colors will be stored as hex, i.e. 0xFFFFFFFF; the last FF is opacity (FF = 100% visible, 00 = transparent)
+    uint32_t display[RASTERIZER_HEIGHT][RASTERIZER_WIDTH];
+    // colors will be stored as hex, i.e. 0xFFFFFFFF; the last FF is opacity (FF = 100% visible, 00 = transparent)
 } Display;
 
 typedef struct {
@@ -87,3 +85,17 @@ typedef struct {
     Vec3 center;
     Vec3 size;
 } BoundingBox;
+
+
+// benchmarks
+
+typedef struct {
+    double avg_fps;
+    double avg_ft;
+    double min_ft;
+    double max_ft;
+    double min_fps;
+    double max_fps;
+    uint64_t frames;
+    uint64_t sample_count;
+} BenchmarkResults;
