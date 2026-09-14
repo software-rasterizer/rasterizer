@@ -64,7 +64,6 @@ double get_tps() {
 */
 
 double ft_samples[SAMPLE_SIZE];
-double fps_samples[SAMPLE_SIZE];
 uint64_t ft_counter;
 uint64_t frame_count;
 double total_frame_time;
@@ -93,6 +92,17 @@ double avg_fps() {
     return 1.0 / avg_frame_time() * 1000;
 }
 
+double recent_avg_fps() {
+    double recent_times = 0;
+
+    for (int i = 0; i < 100; i++) {
+        recent_times += ft_samples[i];
+    }
+
+    const double avg_recent_frame_time = recent_times / (double) 100; // last 100 samples
+    return 1.0 / avg_recent_frame_time * 1000;
+}
+
 double min_fps() {
     return 1.0 / ft_samples[ft_counter - 1] * 1000;
 }
@@ -101,9 +111,12 @@ double max_fps() {
     return 1.0 / ft_samples[0] * 1000;
 }
 
-// TODO: cpu and ram utilization
-
 BenchmarkResults get_benchmarks() {
+    sort_samples();
+
+    const double p95 = ft_samples[(int)(ft_counter * 0.95)];
+    const double p99 = ft_samples[(int)(ft_counter * 0.99)];
+
     const BenchmarkResults res = {
         .avg_fps = avg_fps(),
         .avg_ft = avg_frame_time(),
@@ -114,7 +127,9 @@ BenchmarkResults get_benchmarks() {
         .frames = frame_count,
         .sample_count = ft_counter,
         .tri_count = tri_count,
-        .avg_tps = get_tps()
+        .avg_tps = get_tps(),
+        .p95 = p95,
+        .p99 = p99
     };
 
     return res;
