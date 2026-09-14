@@ -3,21 +3,9 @@
 #include <stdio.h>
 
 
-double ft_samples[SAMPLE_SIZE];
-double fps_samples[SAMPLE_SIZE];
-uint64_t ft_counter;
-uint64_t frame_count;
-double total_frame_time;
-
-// push to sample array
-void record_frame_time(const double ft) {
-    if (ft < 0.000001) return; // inf
-    if (ft_counter < SAMPLE_SIZE) {
-        ft_samples[ft_counter++] = ft;
-        total_frame_time += ft;
-        frame_count++;
-    }
-}
+/*
+ * binary search and insert thing
+ */
 
 // bin search for value
 uint64_t binary_search(double array[], const double item, const uint64_t low, const uint64_t high) {
@@ -54,6 +42,44 @@ void insertion_sort(double array[], const int size) {
 }
 
 
+/*
+ * tris per second
+ */
+
+uint64_t tri_count;
+double total_triangle_time;
+
+void record_triangles(const uint64_t tris, const double time) {
+    tri_count += tris;
+    total_triangle_time += time;
+}
+
+// triangles per second
+double get_tps() {
+    return (double)tri_count / total_triangle_time;
+}
+
+/*
+ * Frame time and FPS
+*/
+
+double ft_samples[SAMPLE_SIZE];
+double fps_samples[SAMPLE_SIZE];
+uint64_t ft_counter;
+uint64_t frame_count;
+double total_frame_time;
+
+// push to sample array
+void record_frame_time(const double ft) {
+    if (ft < 0.000001) return; // inf
+    if (ft_counter < SAMPLE_SIZE) {
+        ft_samples[ft_counter++] = ft;
+        total_frame_time += ft;
+        frame_count++;
+    }
+}
+
+
 void sort_samples() {
     insertion_sort(ft_samples, SAMPLE_SIZE);
     printf("Sorted %d items", SAMPLE_SIZE);
@@ -75,6 +101,8 @@ double max_fps() {
     return 1.0 / ft_samples[0] * 1000;
 }
 
+// TODO: cpu and ram utilization
+
 BenchmarkResults get_benchmarks() {
     const BenchmarkResults res = {
         .avg_fps = avg_fps(),
@@ -84,7 +112,9 @@ BenchmarkResults get_benchmarks() {
         .min_fps = min_fps(),
         .max_fps = max_fps(),
         .frames = frame_count,
-        .sample_count = ft_counter
+        .sample_count = ft_counter,
+        .tri_count = tri_count,
+        .avg_tps = get_tps()
     };
 
     return res;

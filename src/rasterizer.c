@@ -4,7 +4,9 @@
 #include "rasterizer.h"
 
 #include <math.h>
-#include <stdlib.h>
+
+#include "benchmark.h"
+#include "SDL3/SDL_timer.h"
 
 
 void render_triangle(const Pixel a, Pixel b, Pixel c, Display* display) {
@@ -160,8 +162,13 @@ void render(const ObjMesh* mesh, const Transform transform, Display* display, co
 
     const Mat4 model = model_mat4(transform);
     const Mat4 camera = camera_mat4((Vec3){ 0, 0, camera_z }, bbox.center); // constants for now
-    const Mat4 projection = perspective_mat(M_PI / 3.0f, (float) 16 / 9, 0.1f, 10.0f);  // M_PI / 3 is approx 60 deg
+    const Mat4 projection = perspective_mat(M_PI / 3.0f, (float) 16 / 9, 0.1f, 10.0f); // M_PI / 3 is approx 60 deg
     const Mat4 viewport = viewport_mat4(RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
+
+    // benchmarks
+    uint64_t tris = 0;
+    const uint64_t freq = SDL_GetPerformanceFrequency();
+    const uint64_t start = SDL_GetPerformanceCounter();
 
     // 3 fis per triangle
     for (int t = 0; t < mesh->tri_count; t += 3) {
@@ -207,5 +214,10 @@ void render(const ObjMesh* mesh, const Transform transform, Display* display, co
         Pixel p2 = { x2 > 0 ? (uint16_t) x2 : 0, y2 > 0 ? (uint16_t) y2 : 0, 255, 0, 0, 255 };
 
         render_triangle(p0, p1, p2, display);
+        tris++;
     }
+
+    const uint64_t end = SDL_GetPerformanceCounter();
+    double total_time = (double) (end - start) * 1000.0f / freq;
+    record_triangles(tris, total_time);
 }

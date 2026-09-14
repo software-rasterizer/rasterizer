@@ -224,6 +224,7 @@ int main(int argc, char** argv) {
     printf("avg frame time (fps): %fms (%f fps)\n", results.avg_ft, results.avg_fps);
     printf("min frame time (fps): %fms (%f fps)\n", results.min_ft, results.max_fps);
     printf("max frame time (fps): %fms (%f fps)\n", results.max_ft, results.min_fps);
+    printf("triangles (tps): %zu (%f tps)\n", results.tri_count, results.avg_tps);
     printf("---- END BENCHMARKS -----\n");
 
     // cleanup window and renderer and quit SDL
