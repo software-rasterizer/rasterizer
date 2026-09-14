@@ -98,4 +98,6 @@ typedef struct {
     double max_fps;
     uint64_t frames;
     uint64_t sample_count;
+    double avg_tps;
+    uint64_t tri_count;
 } BenchmarkResults;
