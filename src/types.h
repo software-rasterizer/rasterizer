@@ -100,4 +100,6 @@ typedef struct {
     uint64_t sample_count;
     double avg_tps;
     uint64_t tri_count;
+    double p95;
+    double p99;
 } BenchmarkResults;
