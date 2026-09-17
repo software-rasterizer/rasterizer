@@ -6,3 +6,9 @@
 	path = vendored/SDL
 	url = https://github.com/libsdl-org/SDL
 
+[submodule "vendored/ImGui"]
+	path = vendored/ImGui
+	url = https://github.com/ocornut/imgui.git
+[submodule "vendored/glfw"]
+	path = vendored/glfw
+	url = https://github.com/glfw/glfw.git
