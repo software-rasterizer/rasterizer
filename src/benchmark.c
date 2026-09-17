@@ -8,12 +8,12 @@
  */
 
 // bin search for value
-uint64_t binary_search(double array[], const double item, const uint64_t low, const uint64_t high) {
+int64_t binary_search(double array[], const double item, const int64_t low, const int64_t high) {
     if (high <= low) {
         return item > array[low] ? low + 1 : low;
     }
 
-    const uint64_t middle = (low + high) / 2;
+    const int64_t middle = (low + high) / 2;
     const double mid_value = array[middle];
 
     // exact middle
@@ -27,10 +27,10 @@ uint64_t binary_search(double array[], const double item, const uint64_t low, co
 
 // insertion sort
 void insertion_sort(double array[], const int size) {
-    for (int i = 1; i < size + 1; i++) {
-        uint64_t j = i - 1;
+    for (int i = 1; i < size; i++) {
+        int64_t j = i - 1;
         const double item = array[i];
-        const uint64_t loc = binary_search(array, item, 0, j);
+        const int64_t loc = binary_search(array, item, 0, j);
 
         // push after location
         while (j >= loc) {
@@ -80,8 +80,7 @@ void record_frame_time(const double ft) {
 
 
 void sort_samples() {
-    insertion_sort(ft_samples, SAMPLE_SIZE);
-    printf("Sorted %d items", SAMPLE_SIZE);
+    insertion_sort(ft_samples, (int)ft_counter);
 }
 
 double avg_frame_time() {
