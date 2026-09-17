@@ -1,30 +1,45 @@
 #include "imgui_bridge.h"
 #include "imgui.h"
-#include "backends/imgui_impl_glfw.h"
-#include "backends/imgui_impl_opengl3.h"
+#include "backends/imgui_impl_sdl3.h"
+#include "backends/imgui_impl_sdlrenderer3.h"
 
-extern "C" void imgui_init(void* window) {
+#include <SDL3/SDL.h>
+
+/* The renderer the backend draws into, stashed at init so the C side does not
+   have to pass it back on every call. */
+static SDL_Renderer* g_renderer = nullptr;
+
+extern "C" void imgui_init(void* window, void* renderer) {
+    g_renderer = (SDL_Renderer*)renderer;
+
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
-    ImGui_ImplGlfw_InitForOpenGL((GLFWwindow*)window, true);
-    ImGui_ImplOpenGL3_Init("#version 130");
+    ImGui::StyleColorsDark();
+
+    ImGui_ImplSDL3_InitForSDLRenderer((SDL_Window*)window, g_renderer);
+    ImGui_ImplSDLRenderer3_Init(g_renderer);
+}
+
+extern "C" void imgui_process_event(const void* event) {
+    ImGui_ImplSDL3_ProcessEvent((const SDL_Event*)event);
 }
 
 extern "C" void imgui_new_frame(void) {
-    ImGui_ImplOpenGL3_NewFrame();
-    ImGui_ImplGlfw_NewFrame();
+    ImGui_ImplSDLRenderer3_NewFrame();
+    ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
 }
 
 extern "C" void imgui_render(void) {
     ImGui::Render();
-    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+    ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), g_renderer);
 }
 
 extern "C" void imgui_shutdown(void) {
-    ImGui_ImplOpenGL3_Shutdown();
-    ImGui_ImplGlfw_Shutdown();
+    ImGui_ImplSDLRenderer3_Shutdown();
+    ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
+    g_renderer = nullptr;
 }
 
 /* --- Stats window --- */

@@ -6,3 +6,4 @@
 #define Z_MULTIPLIER 5.0f
 #define M_PI 3.14159265358979323846264
 #define SAMPLE_SIZE 100000
+#define FONT_PATH "RobotoMono.ttf"

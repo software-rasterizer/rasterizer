@@ -5,7 +5,9 @@
 extern "C" {
 #endif
 
-void imgui_init(void* glfw_window);
+/* window is an SDL_Window*, renderer an SDL_Renderer* */
+void imgui_init(void* window, void* renderer);
+void imgui_process_event(const void* event); /* an SDL_Event*, forward every polled event */
 void imgui_new_frame(void);
 void imgui_render(void);
 void imgui_shutdown(void);
