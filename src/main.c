@@ -5,7 +5,9 @@
 #include "benchmark.h"
 #include "display.h"
 #include "line.h"
+#include "imgui_bridge.h"
 #include "objloader.h"
+#include "overlay.h"
 #include "rasterizer.h"
 #include "types.h"
 
@@ -83,6 +85,8 @@ int main(int argc, char** argv) {
     }
 
     SDL_GL_SetSwapInterval(0); // disable vsync, refresh rate should not be a limit
+
+    imgui_init(win, renderer);
 
     SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
     Display* display = getDisplay();
@@ -176,9 +180,12 @@ int main(int argc, char** argv) {
     // counters
     const uint64_t freq = SDL_GetPerformanceFrequency();
     uint64_t last = SDL_GetPerformanceCounter();
+    char buffer[128];
 
     while (!quit) {
         while (SDL_PollEvent(&event)) {
+            imgui_process_event(&event);
+
             switch (event.type) {
                 case SDL_EVENT_QUIT:
                     quit = true;
@@ -189,6 +196,9 @@ int main(int argc, char** argv) {
         }
 
         // benchmarks
+        // must stay at the top of the loop: this delta spans the previous iteration,
+        // which is when that iteration's triangles were recorded. Moving it to the
+        // bottom would pair each frame's triangle count with the wrong frame time.
         const uint64_t now = SDL_GetPerformanceCounter();
         record_frame_time((double)(now-last) * 1000.0f / freq);
         last = now;
@@ -212,6 +222,20 @@ int main(int argc, char** argv) {
         SDL_UpdateTexture(screenTexture, nullptr, display, RASTERIZER_WIDTH * 4);
         SDL_RenderTexture(renderer, screenTexture, nullptr, nullptr);
 
+        // render stats on top of the framebuffer
+        BenchmarkResults results = get_benchmarks();
+        imgui_new_frame();
+
+        imgui_stats_begin_at("Current (500ms)", 10, 10);
+        imgui_stats_current(results.current_fps, results.current_ft, results.current_tps);
+        imgui_stats_end();
+
+        imgui_stats_begin_at("Overall Performance", 10, 130);
+        imgui_stats_all(results.avg_fps, results.avg_ft, results.p95, results.p99, results.avg_tps);
+        imgui_stats_end();
+
+        imgui_render();
+
         // render current frame
         SDL_RenderPresent(renderer);
     }
@@ -227,7 +251,10 @@ int main(int argc, char** argv) {
     printf("triangles (tps): %zu (%f tps)\n", results.tri_count, results.avg_tps);
     printf("---- END BENCHMARKS -----\n");
 
+
     // cleanup window and renderer and quit SDL
+    imgui_shutdown();
+    SDL_DestroyTexture(screenTexture);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(win);
     SDL_Quit();

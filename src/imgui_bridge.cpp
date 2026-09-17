@@ -48,6 +48,11 @@ extern "C" void imgui_stats_begin(const char* title) {
     ImGui::Begin(title);
 }
 
+extern "C" void imgui_stats_begin_at(const char* title, const float x, const float y) {
+    ImGui::SetNextWindowPos(ImVec2(x, y), ImGuiCond_FirstUseEver);
+    ImGui::Begin(title);
+}
+
 extern "C" void imgui_stats_end(void) {
     ImGui::End();
 }
@@ -78,4 +83,10 @@ extern "C" void imgui_stats_all(double avg_fps, double avg_ft_ms, double p95_ms,
     imgui_stats_p95(p95_ms);
     imgui_stats_p99(p99_ms);
     imgui_stats_tris_per_sec(avg_tps);
+}
+
+extern "C" void imgui_stats_current(double current_fps, double current_ft, double current_tps) {
+    imgui_stats_fps(current_fps);
+    imgui_stats_frametime(current_ft);
+    imgui_stats_tris_per_sec(current_tps);
 }

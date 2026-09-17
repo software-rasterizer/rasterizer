@@ -1,45 +1,8 @@
 #include "benchmark.h"
 
-#include <stdio.h>
-
-
-/*
- * binary search and insert thing
- */
-
-// bin search for value
-int64_t binary_search(double array[], const double item, const int64_t low, const int64_t high) {
-    if (high <= low) {
-        return item > array[low] ? low + 1 : low;
-    }
-
-    const int64_t middle = (low + high) / 2;
-    const double mid_value = array[middle];
-
-    // exact middle
-    if (item == mid_value) return middle + 1;
-
-    // upper half
-    if (item > mid_value) return binary_search(array, item, middle + 1, high);
-    // lower half
-    return binary_search(array, item, low, middle - 1);
-}
-
-// insertion sort
-void insertion_sort(double array[], const int size) {
-    for (int i = 1; i < size; i++) {
-        int64_t j = i - 1;
-        const double item = array[i];
-        const int64_t loc = binary_search(array, item, 0, j);
-
-        // push after location
-        while (j >= loc) {
-            array[j + 1] = array[j];
-            j--;
-        }
-        array[j + 1] = item;
-    }
-}
+#include <float.h>
+#include <stdlib.h>
+#include <string.h>
 
 
 /*
@@ -47,16 +10,13 @@ void insertion_sort(double array[], const int size) {
  */
 
 uint64_t tri_count;
-double total_triangle_time;
+double total_triangle_time; // total time
+static uint64_t pending_tris;
 
 void record_triangles(const uint64_t tris, const double time) {
     tri_count += tris;
     total_triangle_time += time;
-}
-
-// triangles per second
-double get_tps() {
-    return (double)tri_count / total_triangle_time;
+    pending_tris += tris;
 }
 
 /*
@@ -68,67 +28,162 @@ uint64_t ft_counter;
 uint64_t frame_count;
 double total_frame_time;
 
-// push to sample array
-void record_frame_time(const double ft) {
-    if (ft < 0.000001) return; // inf
-    if (ft_counter < SAMPLE_SIZE) {
-        ft_samples[ft_counter++] = ft;
-        total_frame_time += ft;
-        frame_count++;
-    }
+// placeholder values
+static double min_ft_seen = 1e10;
+static double max_ft_seen = 0.0;
+
+// calculate triangles per second
+double get_tps() {
+    return total_frame_time > 0.000001 ? (double) tri_count * 1000.0 / total_frame_time : 0.0;
 }
 
+/*
+ * rolling window stats
+ */
 
-void sort_samples() {
-    insertion_sort(ft_samples, (int)ft_counter);
+// collect data for one frame
+typedef struct {
+    double ft;
+    uint64_t tris;
+} WinSample;
+
+static WinSample win_samples[WINDOW_CAP];  // window samples
+static uint64_t win_head;
+static uint64_t win_count;
+static double win_time;  //
+static uint64_t win_tris;  // triangles in this window
+static uint64_t win_pushes;  //
+
+
+// fetch tail,
+static uint64_t win_tail() {
+    return (win_head + WINDOW_CAP - win_count) % WINDOW_CAP;
+}
+
+// remove entry from window, pops tail
+static void win_pop() {
+    const uint64_t t = win_tail();
+    win_time -= win_samples[t].ft;
+    win_tris -= win_samples[t].tris;
+    win_count--;
+}
+
+// calculate sum of to get only last 500ms
+static void win_resync() {
+    double time = 0;
+    uint64_t tris = 0;
+
+    for (uint64_t i = 0; i < win_count; i++) {
+        const WinSample* s = &win_samples[(win_tail() + i) % WINDOW_CAP];
+        time += s->ft;
+        tris += s->tris;
+    }
+
+    win_time = time;
+    win_tris = tris;
+}
+
+static void win_push(const double ft, const uint64_t tris) {
+    if (win_count == WINDOW_CAP) win_pop(); // clear window
+
+    win_samples[win_head] = (WinSample){ ft, tris };
+    win_head = (win_head + 1) % WINDOW_CAP;
+    win_count++;
+    win_time += ft;
+    win_tris += tris;
+
+    while (win_count > 1 && win_time - win_samples[win_tail()].ft >= WINDOW_MS) win_pop();
+
+    if (++win_pushes % WINDOW_CAP == 0) win_resync();
+}
+
+static double current_ft() {
+    return win_count ? win_time / (double) win_count : 0.0;
+}
+
+static double current_fps() {
+    return win_time > 0.000001 ? (double) win_count * 1000.0 / win_time : 0.0;
+}
+
+static double current_tps() {
+    return win_time > 0.000001 ? (double) win_tris * 1000.0 / win_time : 0.0;
+}
+
+// push to sample array
+void record_frame_time(const double ft) {
+    if (ft < 0.000001) return; // inf; pending_tris kept, they roll into the next entry
+
+    // push ft and tris to rolling windows
+    win_push(ft, pending_tris);
+    pending_tris = 0;
+
+    total_frame_time += ft;
+    frame_count++;
+
+    if (ft < min_ft_seen) min_ft_seen = ft;
+    if (ft > max_ft_seen) max_ft_seen = ft;
+
+    if (ft_counter < SAMPLE_SIZE) ft_samples[ft_counter++] = ft;
 }
 
 double avg_frame_time() {
-    return total_frame_time / (double) (ft_counter + 1);
+    return frame_count ? total_frame_time / (double) frame_count : 0.0;
 }
 
 double avg_fps() {
-    return 1.0 / avg_frame_time() * 1000;
-}
-
-double recent_avg_fps() {
-    double recent_times = 0;
-
-    for (int i = 0; i < 100; i++) {
-        recent_times += ft_samples[i];
-    }
-
-    const double avg_recent_frame_time = recent_times / (double) 100; // last 100 samples
-    return 1.0 / avg_recent_frame_time * 1000;
+    const double ft = avg_frame_time();
+    return ft > 0.000001 ? 1000.0 / ft : 0.0;
 }
 
 double min_fps() {
-    return 1.0 / ft_samples[ft_counter - 1] * 1000;
+    return max_ft_seen > 0.000001 ? 1000.0 / max_ft_seen : 0.0;
 }
 
 double max_fps() {
-    return 1.0 / ft_samples[0] * 1000;
+    return min_ft_seen < DBL_MAX ? 1000.0 / min_ft_seen : 0.0;
+}
+
+static double ft_sorted[SAMPLE_SIZE];
+static double p95_cache;
+static double p99_cache;
+
+static int cmp_double(const void* a, const void* b) {
+    const double x = *(const double *) a;
+    const double y = *(const double *) b;
+    return (x > y) - (x < y);
+}
+
+static void refresh_percentiles() {
+    memcpy(ft_sorted, ft_samples, ft_counter * sizeof(double));
+    qsort(ft_sorted, ft_counter, sizeof(double), cmp_double);
+
+    p95_cache = ft_sorted[(uint64_t) ((double) ft_counter * 0.95)];
+    p99_cache = ft_sorted[(uint64_t) ((double) ft_counter * 0.99)];
 }
 
 BenchmarkResults get_benchmarks() {
-    sort_samples();
+    BenchmarkResults res = { 0 };
+    if (ft_counter == 0) return res;
 
-    const double p95 = ft_samples[(int)(ft_counter * 0.95)];
-    const double p99 = ft_samples[(int)(ft_counter * 0.99)];
+    // refresh percentiles every now and then
+    if (p95_cache == 0.0 || frame_count % PERCENTILE_INTERVAL == 0) refresh_percentiles();
 
-    const BenchmarkResults res = {
+    res = (BenchmarkResults){
         .avg_fps = avg_fps(),
         .avg_ft = avg_frame_time(),
-        .min_ft = ft_samples[0],
-        .max_ft = ft_samples[ft_counter-1],
+        .min_ft = min_ft_seen,
+        .max_ft = max_ft_seen,
         .min_fps = min_fps(),
         .max_fps = max_fps(),
         .frames = frame_count,
         .sample_count = ft_counter,
         .tri_count = tri_count,
         .avg_tps = get_tps(),
-        .p95 = p95,
-        .p99 = p99
+        .p95 = p95_cache,
+        .p99 = p99_cache,
+        .current_fps = current_fps(),
+        .current_ft = current_ft(),
+        .current_tps = current_tps()
     };
 
     return res;
