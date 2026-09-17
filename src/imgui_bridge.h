@@ -14,14 +14,14 @@ void imgui_shutdown(void);
 void imgui_stats_begin(const char* title); /* opens a window, call before the fields below */
 void imgui_stats_end(void);                /* closes the window */
 
-void imgui_stats_fps(float avg_fps);
-void imgui_stats_frametime(float avg_ft_ms);
-void imgui_stats_p95(float p95_ms);
-void imgui_stats_p99(float p99_ms);
-void imgui_stats_tris_per_sec(float avg_tps);
+void imgui_stats_fps(double avg_fps);
+void imgui_stats_frametime(double avg_ft_ms);
+void imgui_stats_p95(double p95_ms);
+void imgui_stats_p99(double p99_ms);
+void imgui_stats_tris_per_sec(double avg_tps);
 
 /* Convenience: push all five in one call, same order as your snprintf */
-void imgui_stats_all(float avg_fps, float avg_ft_ms, float p95_ms, float p99_ms, float avg_tps);
+void imgui_stats_all(double avg_fps, double avg_ft_ms, double p95_ms, double p99_ms, double avg_tps);
 
 #ifdef __cplusplus
 }
