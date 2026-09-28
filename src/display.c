@@ -1,5 +1,6 @@
 #include "display.h"
 
+#include <float.h>
 #include <intrin.h>
 
 // globals
@@ -35,5 +36,9 @@ void clear_display(Display* display) {
 }
 
 void init_zbuffer(ZBuffer* zbuffer) {
-    memset(zbuffer->zbuffer, (int) 1e8, sizeof zbuffer->zbuffer);
+    for (int y = 0; y < RASTERIZER_HEIGHT; y++) {
+        for (int x = 0; x < RASTERIZER_WIDTH; x++) {
+            zbuffer->zbuffer[y][x] = INFINITY;
+        }
+    }
 }

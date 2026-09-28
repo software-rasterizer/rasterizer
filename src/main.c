@@ -91,6 +91,7 @@ int main(int argc, char** argv) {
     SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
     Display* display = getDisplay();
     ZBuffer* zbuffer = getZBuffer();
+    init_zbuffer(zbuffer);
 
     // model
     ObjMesh loaded_mesh;
@@ -134,10 +135,11 @@ int main(int argc, char** argv) {
             const uint16_t x3 = strtol(argv[5], nullptr, 10);
             const uint16_t y3 = strtol(argv[5], nullptr, 10);
 
+            // hard coded z
             render_triangle(
-                (Pixel){ x1, y1, 255, 0, 0, 255 },
-                (Pixel){ x2, y2, 255, 0, 0, 255 },
-                (Pixel){ x3, y3, 255, 0, 0, 255 },
+                (Pixel3D){ x1, y1, 1, 255, 0, 0, 255 },
+                (Pixel3D){ x2, y2, 1, 255, 0, 0, 255 },
+                (Pixel3D){ x3, y3, 1, 255, 0, 0, 255 },
                 display,
                 zbuffer
             );
@@ -198,9 +200,6 @@ int main(int argc, char** argv) {
         }
 
         // benchmarks
-        // must stay at the top of the loop: this delta spans the previous iteration,
-        // which is when that iteration's triangles were recorded. Moving it to the
-        // bottom would pair each frame's triangle count with the wrong frame time.
         const uint64_t now = SDL_GetPerformanceCounter();
         record_frame_time((double)(now-last) * 1000.0f / freq);
         last = now;

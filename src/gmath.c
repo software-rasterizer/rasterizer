@@ -465,8 +465,8 @@ Mat4 perspective_mat(const float fov, const float aspect, const float near, cons
     m.m[0][0] = inv_tan / aspect;
     m.m[1][1] = 1.0f * inv_tan;
     m.m[2][2] = -(far + near) * inv_diff;
-    m.m[2][3] = -(2.0f * far * near) * inv_diff;
-    m.m[3][2] = -1.0f;
+    m.m[3][2] = -(2.0f * far * near) * inv_diff;
+    m.m[2][3] = -1.0f;
     m.m[3][3] = 0.0f;
 
     return m;

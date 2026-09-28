@@ -4,12 +4,13 @@
 #include "rasterizer.h"
 
 #include <math.h>
+#include <stdio.h>
 
 #include "benchmark.h"
 #include "SDL3/SDL_timer.h"
 
 
-void render_triangle(const Pixel a, Pixel b, Pixel c, Display* display, ZBuffer* zbuffer) {
+void render_triangle(const Pixel3D a, Pixel3D b, Pixel3D c, Display* display, ZBuffer* zbuffer) {
     // calculate bounding box
     const uint16_t minX = three_min(a.pos.x, b.pos.x, c.pos.x);
     const uint16_t minY = three_min(a.pos.y, b.pos.y, c.pos.y);
@@ -17,10 +18,14 @@ void render_triangle(const Pixel a, Pixel b, Pixel c, Display* display, ZBuffer*
     const uint16_t maxY = three_max(a.pos.y, b.pos.y, c.pos.y);
 
     // calculate area; division by 2 unnecessary
-    int64_t area = edge_function(a.pos, b.pos, c.pos);
+    int64_t area = edge_function(
+        (Point2D){ a.pos.x, a.pos.y },
+        (Point2D){ b.pos.x, b.pos.y },
+        (Point2D){ c.pos.x, c.pos.y }
+    );
     // ensure this is CCW for Pineda's to work
     if (area < 0) {
-        const Pixel temp = b;
+        const Pixel3D temp = b;
         b = c;
         c = temp;
         area = -area;
@@ -31,7 +36,13 @@ void render_triangle(const Pixel a, Pixel b, Pixel c, Display* display, ZBuffer*
         for (uint16_t x = minX; x <= maxX; x++) {
             // barycentric coordinates
             double u, v, w;
-            barycentric((Point2D){ x, y }, a.pos, b.pos, c.pos, &u, &v, &w);
+            barycentric(
+                (Point2D){ x, y },
+                (Point2D){ a.pos.x, a.pos.y },
+                (Point2D){ b.pos.x, b.pos.y },
+                (Point2D){ c.pos.x, c.pos.y },
+                &u, &v, &w
+            );
 
             // colors
             const uint8_t r_val = (uint8_t) (u * a.color.r + v * b.color.r + w * c.color.r);
@@ -39,9 +50,21 @@ void render_triangle(const Pixel a, Pixel b, Pixel c, Display* display, ZBuffer*
             const uint8_t b_val = (uint8_t) (u * a.color.b + v * b.color.b + w * c.color.b);
             const uint8_t a_val = (uint8_t) (u * a.color.a + v * b.color.a + w * c.color.a);
 
-            const bool edge1tl = is_top_left(a.pos, b.pos, false);
-            const bool edge2tl = is_top_left(b.pos, c.pos, false);
-            const bool edge3tl = is_top_left(c.pos, a.pos, false);
+            const bool edge1tl = is_top_left(
+                (Point2D){ a.pos.x, a.pos.y },
+                (Point2D){ b.pos.x, b.pos.y },
+                false
+            );
+            const bool edge2tl = is_top_left(
+                (Point2D){ b.pos.x, b.pos.y },
+                (Point2D){ c.pos.x, c.pos.y },
+                false
+            );
+            const bool edge3tl = is_top_left(
+                (Point2D){ c.pos.x, c.pos.y },
+                (Point2D){ a.pos.x, a.pos.y },
+                false
+            );
 
             const bool inside_u = u > 0 || (u == 0 && edge1tl);
             const bool inside_v = v > 0 || (v == 0 && edge2tl);
@@ -49,7 +72,12 @@ void render_triangle(const Pixel a, Pixel b, Pixel c, Display* display, ZBuffer*
 
             // render if it's completely inside
             if (inside_u && inside_v && inside_w) {
-                put_pixel((Pixel3D){ x, y, 0, r_val, g_val, b_val, a_val }, display, zbuffer);
+                const double z = u * a.pos.z + v * b.pos.z + w * c.pos.z;
+                const double current_z = zbuffer->zbuffer[y][x];
+
+                if (z <= current_z) {
+                    put_pixel((Pixel3D){ x, y, 0, r_val, g_val, b_val, a_val }, display, zbuffer);
+                }
             }
         }
     }
@@ -156,7 +184,13 @@ Mat4 viewport_mat4(const float width, const float height) {
 }
 
 // rendering pipeline
-void render(const ObjMesh* mesh, const Transform transform, Display* display, ZBuffer* zbuffer, const BoundingBox bbox) {
+void render(
+    const ObjMesh* mesh,
+    const Transform transform,
+    Display* display,
+    ZBuffer* zbuffer,
+    const BoundingBox bbox
+) {
     const float max_size = fmaxf(bbox.size.x, fmaxf(bbox.size.y, bbox.size.z));
     const float camera_z = max_size * Z_MULTIPLIER;
 
@@ -208,10 +242,28 @@ void render(const ObjMesh* mesh, const Transform transform, Display* display, ZB
         int16_t y0 = (int16_t) roundf(screen0.y);
         int16_t y1 = (int16_t) roundf(screen1.y);
         int16_t y2 = (int16_t) roundf(screen2.y);
+        float z0 = screen0.z;
+        float z1 = screen1.z;
+        float z2 = screen2.z;
 
-        Pixel p0 = { x0 > 0 ? (uint16_t) x0 : 0, y0 > 0 ? (uint16_t) y0 : 0, 255, 0, 0, 255 };
-        Pixel p1 = { x1 > 0 ? (uint16_t) x1 : 0, y1 > 0 ? (uint16_t) y1 : 0, 255, 0, 0, 255 };
-        Pixel p2 = { x2 > 0 ? (uint16_t) x2 : 0, y2 > 0 ? (uint16_t) y2 : 0, 255, 0, 0, 255 };
+        Pixel3D p0 = {
+            x0 > 0 ? (uint16_t) x0 : 0,
+            y0 > 0 ? (uint16_t) y0 : 0,
+            z0,
+            255, 0, 0, 255
+        };
+        Pixel3D p1 = {
+            x1 > 0 ? (uint16_t) x1 : 0,
+            y1 > 0 ? (uint16_t) y1 : 0,
+            z1,
+            255, 0, 0, 255
+        };
+        Pixel3D p2 = {
+            x2 > 0 ? (uint16_t) x2 : 0,
+            y2 > 0 ? (uint16_t) y2 : 0,
+            z2,
+            255, 0, 0, 255
+        };
 
         render_triangle(p0, p1, p2, display, zbuffer);
         tris++;

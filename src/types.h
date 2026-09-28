@@ -22,7 +22,7 @@ typedef struct {
 typedef struct {
     uint16_t x;
     uint16_t y;
-    uint16_t z;
+    float z;
 } Point3D;
 
 typedef struct {
