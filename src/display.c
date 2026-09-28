@@ -5,6 +5,7 @@
 // globals
 struct {
     Display display;
+    ZBuffer zbuffer;
 } g;
 
 // returns pointer to display
@@ -12,7 +13,11 @@ Display* getDisplay() {
     return &g.display;
 }
 
-void put_pixel(const Pixel p, Display* display) {
+ZBuffer* getZBuffer() {
+    return &g.zbuffer;
+}
+
+void put_pixel(const Pixel3D p, Display* display, ZBuffer* zbuffer) {
     if (p.pos.x >= RASTERIZER_WIDTH || p.pos.x < 0) {
         return;
     }
@@ -22,9 +27,13 @@ void put_pixel(const Pixel p, Display* display) {
 
     const uint32_t color = p.color.r << 24 | p.color.g << 16 | p.color.b << 8 | p.color.a;
     display->display[p.pos.y][p.pos.x] = color;
+    zbuffer->zbuffer[p.pos.y][p.pos.x] = p.pos.z;
 }
-
 
 void clear_display(Display* display) {
     memset(display->display, 0, sizeof display->display);
+}
+
+void init_zbuffer(ZBuffer* zbuffer) {
+    memset(zbuffer->zbuffer, (int) 1e8, sizeof zbuffer->zbuffer);
 }

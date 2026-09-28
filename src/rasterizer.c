@@ -9,7 +9,7 @@
 #include "SDL3/SDL_timer.h"
 
 
-void render_triangle(const Pixel a, Pixel b, Pixel c, Display* display) {
+void render_triangle(const Pixel a, Pixel b, Pixel c, Display* display, ZBuffer* zbuffer) {
     // calculate bounding box
     const uint16_t minX = three_min(a.pos.x, b.pos.x, c.pos.x);
     const uint16_t minY = three_min(a.pos.y, b.pos.y, c.pos.y);
@@ -49,7 +49,7 @@ void render_triangle(const Pixel a, Pixel b, Pixel c, Display* display) {
 
             // render if it's completely inside
             if (inside_u && inside_v && inside_w) {
-                put_pixel((Pixel){ x, y, r_val, g_val, b_val, a_val }, display);
+                put_pixel((Pixel3D){ x, y, 0, r_val, g_val, b_val, a_val }, display, zbuffer);
             }
         }
     }
@@ -156,7 +156,7 @@ Mat4 viewport_mat4(const float width, const float height) {
 }
 
 // rendering pipeline
-void render(const ObjMesh* mesh, const Transform transform, Display* display, const BoundingBox bbox) {
+void render(const ObjMesh* mesh, const Transform transform, Display* display, ZBuffer* zbuffer, const BoundingBox bbox) {
     const float max_size = fmaxf(bbox.size.x, fmaxf(bbox.size.y, bbox.size.z));
     const float camera_z = max_size * Z_MULTIPLIER;
 
@@ -213,7 +213,7 @@ void render(const ObjMesh* mesh, const Transform transform, Display* display, co
         Pixel p1 = { x1 > 0 ? (uint16_t) x1 : 0, y1 > 0 ? (uint16_t) y1 : 0, 255, 0, 0, 255 };
         Pixel p2 = { x2 > 0 ? (uint16_t) x2 : 0, y2 > 0 ? (uint16_t) y2 : 0, 255, 0, 0, 255 };
 
-        render_triangle(p0, p1, p2, display);
+        render_triangle(p0, p1, p2, display, zbuffer);
         tris++;
     }
 

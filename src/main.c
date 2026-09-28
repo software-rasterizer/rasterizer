@@ -90,6 +90,7 @@ int main(int argc, char** argv) {
 
     SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
     Display* display = getDisplay();
+    ZBuffer* zbuffer = getZBuffer();
 
     // model
     ObjMesh loaded_mesh;
@@ -116,7 +117,7 @@ int main(int argc, char** argv) {
             uint16_t y1 = strtol(argv[3], nullptr, 10);
             uint16_t x2 = strtol(argv[4], nullptr, 10);
             uint16_t y2 = strtol(argv[5], nullptr, 10);
-            draw_line((Point2D){ x1, y1 }, (Point2D){ x2, y2 }, display);
+            draw_line((Point2D){ x1, y1 }, (Point2D){ x2, y2 }, display, zbuffer);
         }
             break;
         case 't': {
@@ -137,7 +138,8 @@ int main(int argc, char** argv) {
                 (Pixel){ x1, y1, 255, 0, 0, 255 },
                 (Pixel){ x2, y2, 255, 0, 0, 255 },
                 (Pixel){ x3, y3, 255, 0, 0, 255 },
-                display
+                display,
+                zbuffer
             );
         }
             break;
@@ -159,7 +161,7 @@ int main(int argc, char** argv) {
             }
 
             for (int i = 0; i < argc - 2; i++) {
-                render(&objects[i], transform, display, max_bbox);
+                render(&objects[i], transform, display, zbuffer, max_bbox);
                 printf("Rendered %d\n", i);
             }
 
@@ -206,6 +208,7 @@ int main(int argc, char** argv) {
         // clear display
         SDL_RenderClear(renderer);
         clear_display(display);
+        init_zbuffer(zbuffer);
 
         // render model
         if (*mode == 'm') {
@@ -214,7 +217,7 @@ int main(int argc, char** argv) {
 
                 // WASD for movement, arrow keys for rotation
                 handle_movement(keystate, &transform);
-                render(&objects[i], transform, display, max_bbox);
+                render(&objects[i], transform, display, zbuffer, max_bbox);
             }
         }
 

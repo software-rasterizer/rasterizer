@@ -11,9 +11,19 @@ typedef struct {
 } Display;
 
 typedef struct {
+    float zbuffer[RASTERIZER_HEIGHT][RASTERIZER_WIDTH];
+} ZBuffer;
+
+typedef struct {
     uint16_t x;
     uint16_t y;
 } Point2D;
+
+typedef struct {
+    uint16_t x;
+    uint16_t y;
+    uint16_t z;
+} Point3D;
 
 typedef struct {
     uint8_t r;
@@ -26,6 +36,12 @@ typedef struct {
     Point2D pos;
     RGBAColor color;
 } Pixel;
+
+// with depth
+typedef struct {
+    Point3D pos;
+    RGBAColor color;
+} Pixel3D;
 
 // math structs
 typedef struct {
@@ -102,4 +118,7 @@ typedef struct {
     uint64_t tri_count;
     double p95;
     double p99;
+    double current_fps;
+    double current_ft;
+    double current_tps;
 } BenchmarkResults;
