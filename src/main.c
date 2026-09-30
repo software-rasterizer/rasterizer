@@ -9,6 +9,7 @@
 #include "objloader.h"
 #include "rasterizer.h"
 #include "types.h"
+#include "tga.h"
 
 
 // helper func
@@ -93,10 +94,11 @@ int main(int argc, char** argv) {
     ZBuffer* zbuffer = getZBuffer();
     init_zbuffer(zbuffer);
 
-    // model
+    // model variables
     ObjMesh loaded_mesh;
     ObjMesh objects[argc - 2];
     BoundingBox max_bbox = { 0 };
+    tga_image image;
 
     // identity transform, no rotations and origin at 0,0,0
     Transform transform = {
@@ -151,6 +153,14 @@ int main(int argc, char** argv) {
                 fprintf(stderr, "File name must be specified.\n");
                 return 1;
             }
+
+            printf("Loading texture...\n");
+            if (!load_tga("./objects/diablo3/diablo3_pose_diffuse.tga", &image)) {
+                printf("Error loading TGA image.\n");
+                return 1;
+            }
+
+            printf("Texture loaded\n");
 
             printf("Loading meshes...\n");
             for (int i = 0; i < argc - 2; i++) {
@@ -261,6 +271,7 @@ int main(int argc, char** argv) {
     SDL_Quit();
 
     free_mesh(&loaded_mesh);
+    free_tga(&image);
 
     return 0;
 }
