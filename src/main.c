@@ -7,7 +7,6 @@
 #include "line.h"
 #include "imgui_bridge.h"
 #include "objloader.h"
-#include "overlay.h"
 #include "rasterizer.h"
 #include "types.h"
 
@@ -88,6 +87,7 @@ int main(int argc, char** argv) {
 
     imgui_init(win, renderer);
 
+    // screen & zbuffer
     SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
     Display* display = getDisplay();
     ZBuffer* zbuffer = getZBuffer();
@@ -184,7 +184,6 @@ int main(int argc, char** argv) {
     // counters
     const uint64_t freq = SDL_GetPerformanceFrequency();
     uint64_t last = SDL_GetPerformanceCounter();
-    char buffer[128];
 
     while (!quit) {
         while (SDL_PollEvent(&event)) {

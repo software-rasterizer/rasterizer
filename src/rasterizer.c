@@ -2,9 +2,9 @@
 #include "gmath.h"
 #include "math.h"
 #include "rasterizer.h"
+#include "stdlib.h"
 
 #include <math.h>
-#include <stdio.h>
 
 #include "benchmark.h"
 #include "SDL3/SDL_timer.h"
@@ -16,6 +16,11 @@ void render_triangle(const Pixel3D a, Pixel3D b, Pixel3D c, Display* display, ZB
     const uint16_t minY = three_min(a.pos.y, b.pos.y, c.pos.y);
     const uint16_t maxX = three_max(a.pos.x, b.pos.x, c.pos.x);
     const uint16_t maxY = three_max(a.pos.y, b.pos.y, c.pos.y);
+
+    // generate random colors
+    const uint8_t red = rand() % 255;
+    const uint8_t green = rand() % 255;
+    const uint8_t blue = rand() % 255;
 
     // calculate area; division by 2 unnecessary
     int64_t area = edge_function(
@@ -76,7 +81,7 @@ void render_triangle(const Pixel3D a, Pixel3D b, Pixel3D c, Display* display, ZB
                 const double current_z = zbuffer->zbuffer[y][x];
 
                 if (z <= current_z) {
-                    put_pixel((Pixel3D){ x, y, 0, r_val, g_val, b_val, a_val }, display, zbuffer);
+                    put_pixel((Pixel3D){ x, y, z, red, green, blue, a_val }, display, zbuffer);
                 }
             }
         }
@@ -246,6 +251,7 @@ void render(
         float z1 = screen1.z;
         float z2 = screen2.z;
 
+        // TODO: map from texture
         Pixel3D p0 = {
             x0 > 0 ? (uint16_t) x0 : 0,
             y0 > 0 ? (uint16_t) y0 : 0,
