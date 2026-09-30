@@ -135,12 +135,14 @@ void parse_tex(char* current, ObjMesh* mesh, long long remaining) {
     Vec3 vec = { 0 };
     vec.x = strtof(current, &current);
 
+    current += strspn(current, " ");
     if (current < nextLine && (isdigit(*current) || *current == '-' || *current == '+' || *current == '.')) {
         vec.y = strtof(current, &current);
     } else {
         vec.y = 0.0f; //default
     }
 
+    current += strspn(current, " ");
     if (current < nextLine && (isdigit(*current) || *current == '-' || *current == '+' || *current == '.')) {
         vec.z = strtof(current, &current);
     } else {
@@ -162,7 +164,7 @@ void parse_normal(char* current, ObjMesh* mesh, long long remaining) {
     mesh->norm_count++;
 }
 
-void parse_face(char* current, ObjMesh* mesh, long long remaining) {
+void parse_face(char* current, ObjMesh* mesh, const long long remaining) {
     const char* nextLine = memchr(current, '\n', remaining); // we can always assume there's a next line
 
     uint16_t corner_length = 16;

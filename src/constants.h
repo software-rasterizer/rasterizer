@@ -1,8 +1,8 @@
 #pragma once
 
 // config variables
-#define RASTERIZER_WIDTH 1024
-#define RASTERIZER_HEIGHT 512
+#define RASTERIZER_WIDTH 960
+#define RASTERIZER_HEIGHT 540
 #define Z_MULTIPLIER 1.0f
 #define M_PI 3.14159265358979323846264
 #define SAMPLE_SIZE 100000
