@@ -3,6 +3,7 @@
 #include "math.h"
 #include "rasterizer.h"
 #include "stdlib.h"
+#include "tga.h"
 
 #include <math.h>
 
@@ -12,10 +13,16 @@
 
 void render_triangle(const Pixel3D a, Pixel3D b, Pixel3D c, Display* display, ZBuffer* zbuffer) {
     // calculate bounding box
-    const uint16_t minX = three_min(a.pos.x, b.pos.x, c.pos.x);
-    const uint16_t minY = three_min(a.pos.y, b.pos.y, c.pos.y);
-    const uint16_t maxX = three_max(a.pos.x, b.pos.x, c.pos.x);
-    const uint16_t maxY = three_max(a.pos.y, b.pos.y, c.pos.y);
+    uint16_t minX = three_min(a.pos.x, b.pos.x, c.pos.x);
+    uint16_t minY = three_min(a.pos.y, b.pos.y, c.pos.y);
+    uint16_t maxX = three_max(a.pos.x, b.pos.x, c.pos.x);
+    uint16_t maxY = three_max(a.pos.y, b.pos.y, c.pos.y);
+
+    // clip to screen bounds
+    minX = max16(minX, 0);
+    minY = max16(minY, 0);
+    maxX = min16(maxX, RASTERIZER_WIDTH-1);
+    maxY = min16(maxY, RASTERIZER_HEIGHT-1);
 
     // generate random colors
     const uint8_t red = rand() % 255;
@@ -188,6 +195,16 @@ Mat4 viewport_mat4(const float width, const float height) {
     return m;
 }
 
+// clipping
+Point3D* clip_triangle(Point3D* begin, Point3D* end) {
+    /*Vec4 equations = {
+        {0.f, 0.f, 1.f, 1.f}, // Z + W > 0
+        {0.f, 0.f -1.f, 1.f} // -Z + W > 0
+    };
+
+    Point3D result[12];*/
+}
+
 // rendering pipeline
 void render(
     const ObjMesh* mesh,
@@ -201,7 +218,7 @@ void render(
 
     const Mat4 model = model_mat4(transform);
     const Mat4 camera = camera_mat4((Vec3){ 0, 0, camera_z }, bbox.center); // constants for now
-    const Mat4 projection = perspective_mat(M_PI / 3.0f, (float) 16 / 9, 0.1f, 10.0f); // M_PI / 3 is approx 60 deg
+    const Mat4 projection = perspective_mat(M_PI / 3.0f, (float) 16 / 9, 0.01f, 10.0f); // M_PI / 3 is approx 60 deg
     const Mat4 viewport = viewport_mat4(RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
 
     // benchmarks
