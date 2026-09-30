@@ -11,7 +11,7 @@ typedef struct {
 } Display;
 
 typedef struct {
-    float zbuffer[RASTERIZER_HEIGHT][RASTERIZER_WIDTH];
+    double zbuffer[RASTERIZER_HEIGHT][RASTERIZER_WIDTH];
 } ZBuffer;
 
 typedef struct {
