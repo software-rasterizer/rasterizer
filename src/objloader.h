@@ -3,4 +3,5 @@
 #include "types.h"
 
 void free_mesh(ObjMesh* mesh);
-ObjMesh parse_obj_file(char* fp);
+void free_model(Model* model);
+Model parse_obj_file(char* fp);

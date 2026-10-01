@@ -4,6 +4,8 @@
 #include <string.h>
 #include "objloader.h"
 
+#include "textures.h"
+
 // known limitation: does not support negative indices for faces
 
 
@@ -256,7 +258,12 @@ void free_mesh(ObjMesh* mesh) {
     *mesh = (ObjMesh){ 0 };
 }
 
-ObjMesh parse_obj_file(char* fp) {
+void free_model(Model* model) {
+    free_mesh(&model->mesh);
+    free_texture(&model->diffuse);
+}
+
+Model parse_obj_file(char* fp) {
     /*
      * v: vertices
      * vt: texture coordinates, irrelevant
@@ -319,7 +326,23 @@ ObjMesh parse_obj_file(char* fp) {
         current = line_end + 1;
     }
 
-    free(content);
-    return mesh;
-}
+    // infer texture based on model fp
+    Texture tex = { 0 };
+    const size_t fplen = strlen(fp);
+    char diffuse_fp[fplen + 9]; // _diffuse.tga is 12 - 4 for .obj + null term
 
+    strncpy(diffuse_fp, fp, fplen - 4); // remove .obj
+    diffuse_fp[fplen - 4] = '\0'; // null terminator
+    strcat(diffuse_fp, "_diffuse.tga");
+
+    load_tex(diffuse_fp, &tex);
+    printf("%d %d\n", tex.w, tex.h);
+
+    free(content);
+
+    Model m = {
+        .diffuse = tex,
+        .mesh = mesh
+    };
+    return m;
+}
