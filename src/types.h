@@ -103,6 +103,20 @@ typedef struct {
 } BoundingBox;
 
 
+//textures
+
+typedef struct {
+    uint32_t* pixels;
+    uint16_t w, h;
+} Texture;
+
+// model
+
+typedef struct {
+    Texture tex;
+    ObjMesh mesh;
+} Model;
+
 // benchmarks
 
 typedef struct {
