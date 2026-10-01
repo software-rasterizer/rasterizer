@@ -113,7 +113,7 @@ typedef struct {
 // model
 
 typedef struct {
-    Texture tex;
+    Texture diffuse;
     ObjMesh mesh;
 } Model;
 

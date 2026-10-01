@@ -95,8 +95,7 @@ int main(int argc, char** argv) {
     init_zbuffer(zbuffer);
 
     // model variables
-    ObjMesh loaded_mesh;
-    ObjMesh objects[argc - 2];
+    Model models[argc - 2];
     BoundingBox max_bbox = { 0 };
     tga_image image;
 
@@ -164,16 +163,16 @@ int main(int argc, char** argv) {
 
             printf("Loading meshes...\n");
             for (int i = 0; i < argc - 2; i++) {
-                objects[i] = parse_obj_file(argv[i + 2]);
-                printf("Loaded model #%d\n%zu vertices %zu texture points %zu normals %zu faces\n", i, objects[i].pos_count, objects[i].tex_count, objects[i].norm_count, objects[i].tri_count);
+                models[i] = parse_obj_file(argv[i + 2]);
+                printf("Loaded model #%d\n%zu vertices %zu texture points %zu normals %zu faces\n", i, models[i].mesh.pos_count, models[i].mesh.tex_count, models[i].mesh.norm_count, models[i].mesh.tri_count);
             }
 
             for (int i = 0; i < argc - 2; i++) {
-                max_bbox = get_max_bounding_max(&objects[i], max_bbox);
+                max_bbox = get_max_bounding_max(&models[i].mesh, max_bbox);
             }
 
             for (int i = 0; i < argc - 2; i++) {
-                render(&objects[i], transform, display, zbuffer, max_bbox);
+                render(&models[i], transform, display, zbuffer, max_bbox);
                 printf("Rendered %d\n", i);
             }
 
@@ -225,7 +224,7 @@ int main(int argc, char** argv) {
 
                 // WASD for movement, arrow keys for rotation
                 handle_movement(keystate, &transform);
-                render(&objects[i], transform, display, zbuffer, max_bbox);
+                render(&models[i], transform, display, zbuffer, max_bbox);
             }
         }
 
@@ -270,7 +269,9 @@ int main(int argc, char** argv) {
     SDL_DestroyWindow(win);
     SDL_Quit();
 
-    free_mesh(&loaded_mesh);
+    for (int i = 0; i < argc-2; i++) {
+        free_model(&models[i]);
+    }
     free_tga(&image);
 
     return 0;
