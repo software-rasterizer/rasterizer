@@ -137,9 +137,10 @@ int main(int argc, char** argv) {
 
             // hard coded z
             render_triangle(
-                (Pixel3D){ x1, y1, 1, 255, 0, 0, 255 },
-                (Pixel3D){ x2, y2, 1, 255, 0, 0, 255 },
-                (Pixel3D){ x3, y3, 1, 255, 0, 0, 255 },
+                (RasterizerVertex) { x1, y1, 1 },
+                (RasterizerVertex) { x2, y2, 1},
+                (RasterizerVertex) { x3, y3, 1},
+                &(Texture) { 0 },
                 display,
                 zbuffer
             );

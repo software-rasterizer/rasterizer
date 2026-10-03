@@ -8,36 +8,37 @@
 #include <math.h>
 
 #include "benchmark.h"
+#include "textures.h"
 #include "SDL3/SDL_timer.h"
 
 
-void render_triangle(const Pixel3D a, Pixel3D b, Pixel3D c, Display* display, ZBuffer* zbuffer) {
+void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVertex c, Texture* tex, Display* display, ZBuffer* zbuffer) {
     // calculate bounding box
-    uint16_t minX = three_min(a.pos.x, b.pos.x, c.pos.x);
-    uint16_t minY = three_min(a.pos.y, b.pos.y, c.pos.y);
-    uint16_t maxX = three_max(a.pos.x, b.pos.x, c.pos.x);
-    uint16_t maxY = three_max(a.pos.y, b.pos.y, c.pos.y);
+    uint16_t minX = (uint16_t) roundf(fminf(a.x, fminf(b.x, c.x)));
+    uint16_t minY = (uint16_t) roundf(fminf(a.y, fminf(b.y, c.y)));
+    uint16_t maxX = (uint16_t) roundf(fmaxf(a.x, fmaxf(b.x, c.x)));
+    uint16_t maxY = (uint16_t) roundf(fmaxf(a.y, fmaxf(b.y, c.y)));
+
+    // invalid triangle
+    if (minX >= maxX || minY >= maxY) {
+        return;
+    }
 
     // clip to screen bounds
-    minX = max16(minX, 0);
-    minY = max16(minY, 0);
-    maxX = min16(maxX, RASTERIZER_WIDTH-1);
-    maxY = min16(maxY, RASTERIZER_HEIGHT-1);
-
-    // generate random colors
-    const uint8_t red = rand() % 255;
-    const uint8_t green = rand() % 255;
-    const uint8_t blue = rand() % 255;
+    minX = min16(RASTERIZER_WIDTH-1, max16(minX, 0));
+    minY = min16(RASTERIZER_HEIGHT-1, max16(minY, 0));
+    maxX = max16(0, min16(maxX, RASTERIZER_WIDTH - 1));
+    maxY = max16(0, min16(maxY, RASTERIZER_HEIGHT - 1));
 
     // calculate area; division by 2 unnecessary
     int64_t area = edge_function(
-        (Point2D){ a.pos.x, a.pos.y },
-        (Point2D){ b.pos.x, b.pos.y },
-        (Point2D){ c.pos.x, c.pos.y }
+        (Point2D){ (uint16_t) a.x, (uint16_t) a.y },
+        (Point2D){ (uint16_t) b.x, (uint16_t) b.y },
+        (Point2D){ (uint16_t) c.x, (uint16_t) c.y }
     );
     // ensure this is CCW for Pineda's to work
     if (area < 0) {
-        const Pixel3D temp = b;
+        const RasterizerVertex temp = b;
         b = c;
         c = temp;
         area = -area;
@@ -50,31 +51,25 @@ void render_triangle(const Pixel3D a, Pixel3D b, Pixel3D c, Display* display, ZB
             double u, v, w;
             barycentric(
                 (Point2D){ x, y },
-                (Point2D){ a.pos.x, a.pos.y },
-                (Point2D){ b.pos.x, b.pos.y },
-                (Point2D){ c.pos.x, c.pos.y },
+                (Point2D){ (uint16_t) a.x, (uint16_t) a.y },
+                (Point2D){ (uint16_t) b.x, (uint16_t) b.y },
+                (Point2D){ (uint16_t) c.x, (uint16_t) c.y },
                 &u, &v, &w
             );
 
-            // colors
-            const uint8_t r_val = (uint8_t) (u * a.color.r + v * b.color.r + w * c.color.r);
-            const uint8_t g_val = (uint8_t) (u * a.color.g + v * b.color.g + w * c.color.g);
-            const uint8_t b_val = (uint8_t) (u * a.color.b + v * b.color.b + w * c.color.b);
-            const uint8_t a_val = (uint8_t) (u * a.color.a + v * b.color.a + w * c.color.a);
-
             const bool edge1tl = is_top_left(
-                (Point2D){ a.pos.x, a.pos.y },
-                (Point2D){ b.pos.x, b.pos.y },
+                (Point2D){ (uint16_t) a.x, (uint16_t) a.y },
+                (Point2D){ (uint16_t) b.x, (uint16_t) b.y },
                 false
             );
             const bool edge2tl = is_top_left(
-                (Point2D){ b.pos.x, b.pos.y },
-                (Point2D){ c.pos.x, c.pos.y },
+                (Point2D){ (uint16_t) b.x, (uint16_t) b.y },
+                (Point2D){ (uint16_t) c.x, (uint16_t) c.y },
                 false
             );
             const bool edge3tl = is_top_left(
-                (Point2D){ c.pos.x, c.pos.y },
-                (Point2D){ a.pos.x, a.pos.y },
+                (Point2D){ (uint16_t) c.x, (uint16_t) c.y },
+                (Point2D){ (uint16_t) a.x, (uint16_t) a.y },
                 false
             );
 
@@ -84,11 +79,25 @@ void render_triangle(const Pixel3D a, Pixel3D b, Pixel3D c, Display* display, ZB
 
             // render if it's completely inside
             if (inside_u && inside_v && inside_w) {
-                const double z = u * a.pos.z + v * b.pos.z + w * c.pos.z;
+                const double z = u * a.z + v * b.z + w * c.z;
                 const double current_z = zbuffer->zbuffer[y][x];
 
                 if (z <= current_z) {
-                    put_pixel((Pixel3D){ x, y, z, red, green, blue, a_val }, display, zbuffer);
+                    const double iw = u * a.inv_w + v * b.inv_w + w * c.inv_w;
+                    const double tu = (u * a.uv.x * a.inv_w + v * b.uv.x * b.inv_w + z * c.uv.x * c.inv_w) / iw;
+                    const double tv = (u * a.uv.y * a.inv_w + v * b.uv.y * b.inv_w + z * c.uv.y * c.inv_w) / iw;
+
+                    const uint32_t color = tex_sample(tex, tu, tv);
+
+                    put_pixel((Pixel3D){
+                        x,
+                        y,
+                        z,
+                        color >> 24 & 0xff,
+                        color >> 16 & 0xff,
+                        color >> 8 & 0xff,
+                        color & 0xff
+                     }, display, zbuffer);
                 }
             }
         }
@@ -195,7 +204,7 @@ Mat4 viewport_mat4(const float width, const float height) {
     return m;
 }
 
-// clipping
+// clipping (not used)
 Point3D* clip_triangle(Point3D* begin, Point3D* end) {
     /*Vec4 equations = {
         {0.f, 0.f, 1.f, 1.f}, // Z + W > 0
@@ -207,7 +216,7 @@ Point3D* clip_triangle(Point3D* begin, Point3D* end) {
 
 // rendering pipeline
 void render(
-    const ObjMesh* mesh,
+    Model* model,
     const Transform transform,
     Display* display,
     ZBuffer* zbuffer,
@@ -216,7 +225,7 @@ void render(
     const float max_size = fmaxf(bbox.size.x, fmaxf(bbox.size.y, bbox.size.z));
     const float camera_z = max_size * Z_MULTIPLIER;
 
-    const Mat4 model = model_mat4(transform);
+    const Mat4 model_mat = model_mat4(transform);
     const Mat4 camera = camera_mat4((Vec3){ 0, 0, camera_z }, bbox.center); // constants for now
     const Mat4 projection = perspective_mat(M_PI / 3.0f, (float) 16 / 9, 0.01f, 10.0f); // M_PI / 3 is approx 60 deg
     const Mat4 viewport = viewport_mat4(RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
@@ -227,16 +236,20 @@ void render(
     const uint64_t start = SDL_GetPerformanceCounter();
 
     // 3 fis per triangle
-    for (int t = 0; t < mesh->tri_count; t += 3) {
+    for (int t = 0; t < model->mesh.tri_count; t += 3) {
         // grab face indices
-        const FaceIndex fi0 = mesh->triangles[t];
-        const FaceIndex fi1 = mesh->triangles[t + 1];
-        const FaceIndex fi2 = mesh->triangles[t + 2];
+        const FaceIndex fi0 = model->mesh.triangles[t];
+        const FaceIndex fi1 = model->mesh.triangles[t + 1];
+        const FaceIndex fi2 = model->mesh.triangles[t + 2];
+
+        const Vec3 tex0 = fi0.vt != 0 ? model->mesh.textureCoords[fi0.vt - 1] : (Vec3){ 0 };
+        const Vec3 tex1 = fi1.vt != 0 ? model->mesh.textureCoords[fi1.vt - 1] : (Vec3){ 0 };
+        const Vec3 tex2 = fi2.vt != 0 ? model->mesh.textureCoords[fi2.vt - 1] : (Vec3){ 0 };
 
         // model space, 1-based index
-        const Vec4 model0 = mesh->positions[fi0.v - 1];
-        const Vec4 model1 = mesh->positions[fi1.v - 1];
-        const Vec4 model2 = mesh->positions[fi2.v - 1];
+        const Vec4 model0 = model->mesh.positions[fi0.v - 1];
+        const Vec4 model1 = model->mesh.positions[fi1.v - 1];
+        const Vec4 model2 = model->mesh.positions[fi2.v - 1];
 
         // go through pipeline
         // 1. model to world
@@ -244,14 +257,18 @@ void render(
         // 3. view to clip
         // 4. clip to NDC
         // 5. NDC to screen
-        const Vec4 proj0 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model, model0)));
-        const Vec4 proj1 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model, model1)));
-        const Vec4 proj2 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model, model2)));
+        const Vec4 proj0 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model_mat, model0)));
+        const Vec4 proj1 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model_mat, model1)));
+        const Vec4 proj2 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model_mat, model2)));
 
         // check if any are behind camera
         if (proj0.w <= 0 || proj1.w <= 0 || proj2.w <= 0) {
             continue;
         }
+
+        float inv_w0 = 1.0f / proj0.w;
+        float inv_w1 = 1.0f / proj1.w;
+        float inv_w2 = 1.0f / proj2.w;
 
         // 3 vertices
         Vec4 screen0 = mul_mat_with_vec(viewport, perspective_vec(proj0));
@@ -268,27 +285,11 @@ void render(
         float z1 = screen1.z;
         float z2 = screen2.z;
 
-        // TODO: map from texture
-        Pixel3D p0 = {
-            x0 > 0 ? (uint16_t) x0 : 0,
-            y0 > 0 ? (uint16_t) y0 : 0,
-            z0,
-            255, 0, 0, 255
-        };
-        Pixel3D p1 = {
-            x1 > 0 ? (uint16_t) x1 : 0,
-            y1 > 0 ? (uint16_t) y1 : 0,
-            z1,
-            255, 0, 0, 255
-        };
-        Pixel3D p2 = {
-            x2 > 0 ? (uint16_t) x2 : 0,
-            y2 > 0 ? (uint16_t) y2 : 0,
-            z2,
-            255, 0, 0, 255
-        };
+        RasterizerVertex rv0 = { x0, y0, z0, inv_w0, tex0.x, tex0.y };
+        RasterizerVertex rv1 = { x1, y1, z1, inv_w1, tex1.x, tex1.y };
+        RasterizerVertex rv2 = { x2, y2, z2, inv_w2, tex2.x, tex2.y };
 
-        render_triangle(p0, p1, p2, display, zbuffer);
+        render_triangle(rv0, rv1, rv2, &model->diffuse, display, zbuffer);
         tris++;
     }
 

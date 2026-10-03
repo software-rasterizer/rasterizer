@@ -110,6 +110,11 @@ typedef struct {
     uint16_t w, h;
 } Texture;
 
+typedef struct {
+    float x, y, z, inv_w;
+    Vec2 uv; // u v for sampling
+} RasterizerVertex;
+
 // model
 
 typedef struct {
