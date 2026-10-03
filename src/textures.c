@@ -18,8 +18,8 @@ bool load_tex(const char* path, Texture* out) {
         flip_tga_vertically(&img);
     }
 
-    // only support RGB
-    if (img.channels != 3) {
+    // only support RGB and RGBA
+    if (img.channels < 3) {
         return 1;
     }
 
@@ -50,19 +50,23 @@ bool load_tex(const char* path, Texture* out) {
     return 0;
 }
 
-void free_texture(Texture* in) {
-    free(in);
+void free_texture(const Texture* in) {
+    free(in->pixels);
 }
 
 uint32_t tex_sample(const Texture* tex, double u, double v) {
     // u,v are [0,1]
 
-    if (u > 1 | v > 1) {
-        exit(1);
+    if (tex->h == 0 || tex->w == 0) {
+        // return fallback red
+        return 0xff0000ff;
     }
 
-    uint16_t x = (uint16_t) round((tex->w-1) * u);
-    uint16_t y = (uint16_t) round((tex->h-1) * v);
+    u = fmax(0.0, fmin(u, 1.0));
+    v = fmax(0.0, fmin(v, 1.0));
+
+    const uint16_t x = (uint16_t) round((tex->w-1) * u);
+    const uint16_t y = (uint16_t) round((tex->h-1) * v);
 
     return tex->pixels[y * tex->w + x];
 }

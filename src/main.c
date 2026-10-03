@@ -97,7 +97,6 @@ int main(int argc, char** argv) {
     // model variables
     Model models[argc - 2];
     BoundingBox max_bbox = { 0 };
-    tga_image image;
 
     // identity transform, no rotations and origin at 0,0,0
     Transform transform = {
@@ -152,14 +151,6 @@ int main(int argc, char** argv) {
                 fprintf(stderr, "File name must be specified.\n");
                 return 1;
             }
-
-            printf("Loading texture...\n");
-            if (!load_tga("./objects/diablo3/diablo3_pose_diffuse.tga", &image)) {
-                printf("Error loading TGA image.\n");
-                return 1;
-            }
-
-            printf("Texture loaded\n");
 
             printf("Loading meshes...\n");
             for (int i = 0; i < argc - 2; i++) {
@@ -269,10 +260,11 @@ int main(int argc, char** argv) {
     SDL_DestroyWindow(win);
     SDL_Quit();
 
-    for (int i = 0; i < argc-2; i++) {
-        free_model(&models[i]);
+    if (*mode == 'm') {
+        for (int i = 0; i < argc-2; i++) {
+            free_model(&models[i]);
+        }
     }
-    free_tga(&image);
 
     return 0;
 }
