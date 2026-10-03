@@ -132,8 +132,8 @@ int main(int argc, char** argv) {
             const uint16_t y1 = strtol(argv[3], nullptr, 10);
             const uint16_t x2 = strtol(argv[4], nullptr, 10);
             const uint16_t y2 = strtol(argv[5], nullptr, 10);
-            const uint16_t x3 = strtol(argv[5], nullptr, 10);
-            const uint16_t y3 = strtol(argv[5], nullptr, 10);
+            const uint16_t x3 = strtol(argv[6], nullptr, 10);
+            const uint16_t y3 = strtol(argv[7], nullptr, 10);
 
             // hard coded z
             render_triangle(
