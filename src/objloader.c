@@ -192,12 +192,12 @@ void parse_face(char* current, ObjMesh* mesh, const long long remaining) {
         const size_t length = strcspn(current, " \n");
 
         // token: current -> current+length
-        char* tokenEnd = current + length;
-        char* slash_one = memchr(current, '/', length);
-        char* slash_two = nullptr;
+        const char* tokenEnd = current + length;
+        const char* slash_one = memchr(current, '/', length);
+        const char* slash_two = nullptr;
 
         if (slash_one != nullptr) {
-            slash_two = memchr(current, '/', tokenEnd - slash_one + 1);
+            slash_two = memchr(slash_one + 1, '/', tokenEnd - slash_one + 1);
         }
 
         // get token indicies
