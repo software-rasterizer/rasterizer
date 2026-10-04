@@ -63,7 +63,7 @@ uint32_t tex_sample(const Texture* tex, double u, double v) {
     }
 
     u = fmax(0.0, fmin(u, 1.0));
-    v = fmax(0.0, fmin(v, 1.0));
+    v = 1.0 - fmax(0.0, fmin(v, 1.0));
 
     const uint16_t x = (uint16_t) round((tex->w-1) * u);
     const uint16_t y = (uint16_t) round((tex->h-1) * v);
