@@ -41,51 +41,51 @@ bool is_top_left(const Point2D a, const Point2D b, const bool clockwise) {
 */
 
 Vec2 add_vec2(const Vec2 vec1, const Vec2 vec2) {
-    Vec2 v = { 0 };
-    v.x = vec1.x + vec2.x;
-    v.y = vec1.y + vec2.y;
-    return v;
+    return (Vec2){
+        .x = vec1.x + vec2.x,
+        .y = vec1.y + vec2.y
+    };
 }
 
 Vec3 add_vec3(const Vec3 vec1, const Vec3 vec2) {
-    Vec3 v = { 0 };
-    v.x = vec1.x + vec2.x;
-    v.y = vec1.y + vec2.y;
-    v.z = vec1.z + vec2.z;
-    return v;
+    return (Vec3){
+        .x = vec1.x + vec2.x,
+        .y = vec1.y + vec2.y,
+        .z = vec1.z + vec2.z
+    };
 }
 
 Vec4 add_vec4(const Vec4 vec1, const Vec4 vec2) {
-    Vec4 v = { 0 };
-    v.x = vec1.x + vec2.x;
-    v.y = vec1.y + vec2.y;
-    v.z = vec1.z + vec2.z;
-    v.w = vec1.w + vec2.w;
-    return v;
+    return (Vec4){
+        .x = vec1.x + vec2.x,
+        .y = vec1.y + vec2.y,
+        .z = vec1.z + vec2.z,
+        .w = vec1.w + vec2.w
+    };
 }
 
 Vec2 sub_vec2(const Vec2 vec1, const Vec2 vec2) {
-    Vec2 v = { 0 };
-    v.x = vec1.x - vec2.x;
-    v.y = vec1.y - vec2.y;
-    return v;
+    return (Vec2){
+        .x = vec1.x - vec2.x,
+        .y = vec1.y - vec2.y
+    };
 }
 
 Vec3 sub_vec3(const Vec3 vec1, const Vec3 vec2) {
-    Vec3 v = { 0 };
-    v.x = vec1.x - vec2.x;
-    v.y = vec1.y - vec2.y;
-    v.z = vec1.z - vec2.z;
-    return v;
+    return (Vec3){
+        .x = vec1.x - vec2.x,
+        .y = vec1.y - vec2.y,
+        .z = vec1.z - vec2.z
+    };
 }
 
 Vec4 sub_vec4(const Vec4 vec1, const Vec4 vec2) {
-    Vec4 v = { 0 };
-    v.x = vec1.x - vec2.x;
-    v.y = vec1.y - vec2.y;
-    v.z = vec1.z - vec2.z;
-    v.w = vec1.w - vec2.w;
-    return v;
+    return (Vec4){
+        .x = vec1.x - vec2.x,
+        .y = vec1.y - vec2.y,
+        .z = vec1.z - vec2.z,
+        .w = vec1.w - vec2.w
+    };
 }
 
 Vec2 scale_vec2(const Vec2 vec1, const float s) {
@@ -112,12 +112,11 @@ Vec3 cross_vec3(const Vec3 vec1, const Vec3 vec2) {
     const float a1 = vec1.x, a2 = vec1.y, a3 = vec1.z;
     const float b1 = vec2.x, b2 = vec2.y, b3 = vec2.z;
 
-    Vec3 v = { 0 };
-    v.x = a2 * b3 - a3 * b2;
-    v.y = a3 * b1 - a1 * b3;
-    v.z = a1 * b2 - a2 * b1;
-
-    return v;
+    return (Vec3){
+        .x = a2 * b3 - a3 * b2,
+        .y = a3 * b1 - a1 * b3,
+        .z = a1 * b2 - a2 * b1
+    };
 }
 
 Vec4 perspective_vec(const Vec4 vec1) {
@@ -127,13 +126,12 @@ Vec4 perspective_vec(const Vec4 vec1) {
 
     const float inv_w = 1 / vec1.w;
 
-    Vec4 v = { 0 };
-    v.x = vec1.x * inv_w;
-    v.y = vec1.y * inv_w;
-    v.z = vec1.z * inv_w;
-    v.w = 1;
-
-    return v;
+    return (Vec4){
+        .x = vec1.x * inv_w,
+        .y = vec1.y * inv_w,
+        .z = vec1.z * inv_w,
+        .w = 1
+    };
 }
 
 float len_vec2(const Vec2 vec1) {
@@ -148,6 +146,7 @@ float len_vec4(const Vec4 vec1) {
     return sqrtf(vec1.x * vec1.x + vec1.y * vec1.y + vec1.z * vec1.z);
 }
 
+// used for faster comparisons since a > b => sqrt(a) > sqrt(b)
 float sqlen_vec2(const Vec2 vec1) {
     return vec1.x * vec1.x + vec1.y * vec1.y;
 }
@@ -164,18 +163,17 @@ Vec2 normalize_vec2(const Vec2 vec1) {
     const float length = len_vec2(vec1);
 
     if (length < 0.0001) {
-        // placeholder value, stops inv_length from becoming inf
+        // placeholder value stops inv_length from becoming inf
         fprintf(stderr, "Vector with length zero. Skipping.");
         return vec1;
     }
 
     const float inv_length = 1 / length;
 
-    Vec2 v = { 0 };
-    v.x = vec1.x * inv_length;
-    v.y = vec1.y * inv_length;
-
-    return v;
+    return (Vec2){
+        .x = vec1.x * inv_length,
+        .y = vec1.y * inv_length
+    };
 }
 
 Vec3 normalize_vec3(const Vec3 vec1) {
@@ -188,12 +186,11 @@ Vec3 normalize_vec3(const Vec3 vec1) {
 
     const float inv_length = 1 / length;
 
-    Vec3 v = { 0 };
-    v.x = vec1.x * inv_length;
-    v.y = vec1.y * inv_length;
-    v.z = vec1.z * inv_length;
-
-    return v;
+    return (Vec3){
+        .x = vec1.x * inv_length,
+        .y = vec1.y * inv_length,
+        .z = vec1.z * inv_length
+    };
 }
 
 Vec4 normalize_vec4(const Vec4 vec1) {
@@ -206,13 +203,12 @@ Vec4 normalize_vec4(const Vec4 vec1) {
 
     const float inv_length = 1 / length;
 
-    Vec4 v = { 0 };
-    v.x = vec1.x * inv_length;
-    v.y = vec1.y * inv_length;
-    v.z = vec1.z * inv_length;
-    v.w = 1;
-
-    return v;
+    return (Vec4){
+        .x = vec1.x * inv_length,
+        .y = vec1.y * inv_length,
+        .z = vec1.z * inv_length,
+        .w = 1
+    };
 }
 
 float lerp(const float a, const float b, const float t) {
