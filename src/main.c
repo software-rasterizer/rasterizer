@@ -66,7 +66,10 @@ int main(int argc, char** argv) {
     }
 
     // initialize SDL
-    SDL_Init(SDL_INIT_VIDEO);
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        fprintf(stderr, "Error initializing SDL %s", SDL_GetError());
+        return 1;
+    };
 
     // create window to render to
     SDL_Window* win = SDL_CreateWindow("Rasterizer", RASTERIZER_WIDTH, RASTERIZER_HEIGHT, SDL_WINDOW_RESIZABLE);

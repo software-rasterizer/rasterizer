@@ -34,7 +34,7 @@ static double max_ft_seen = 0.0;
 
 // calculate triangles per second
 double get_tps() {
-    return total_frame_time > 0.000001 ? (double) tri_count * 1000.0 / total_frame_time : 0.0;
+    return total_frame_time > 0.0000001 ? (double) tri_count * 1000.0 / total_frame_time : 0.0;
 }
 
 /*
@@ -102,16 +102,16 @@ static double current_ft() {
 }
 
 static double current_fps() {
-    return win_time > 0.000001 ? (double) win_count * 1000.0 / win_time : 0.0;
+    return win_time > 0.0000001 ? (double) win_count * 1000.0 / win_time : 0.0;
 }
 
 static double current_tps() {
-    return win_time > 0.000001 ? (double) win_tris * 1000.0 / win_time : 0.0;
+    return win_time > 0.0000001 ? (double) win_tris * 1000.0 / win_time : 0.0;
 }
 
 // push to sample array
 void record_frame_time(const double ft) {
-    if (ft < 0.000001) return; // inf; pending_tris kept, they roll into the next entry
+    if (ft < 0.0000001) return; // inf; pending_tris kept, they roll into the next entry
 
     // push ft and tris to rolling windows
     win_push(ft, pending_tris);
@@ -132,11 +132,11 @@ double avg_frame_time() {
 
 double avg_fps() {
     const double ft = avg_frame_time();
-    return ft > 0.000001 ? 1000.0 / ft : 0.0;
+    return ft > 0.0000001 ? 1000.0 / ft : 0.0;
 }
 
 double min_fps() {
-    return max_ft_seen > 0.000001 ? 1000.0 / max_ft_seen : 0.0;
+    return max_ft_seen > 0.0000001 ? 1000.0 / max_ft_seen : 0.0;
 }
 
 double max_fps() {
