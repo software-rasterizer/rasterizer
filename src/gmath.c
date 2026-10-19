@@ -22,10 +22,9 @@ void barycentric(const Point2D p, const Point2D a, const Point2D b, const Point2
     const int64_t area_pca = edge_function(p, c, a);
     const int64_t area_pab = edge_function(p, a, b);
 
-    const double inverse_area = 1 / (double) area_abc;
-    *u = (double) area_pbc * inverse_area;
-    *v = (double) area_pca * inverse_area;
-    *w = (double) area_pab * inverse_area;
+    *u = (double) area_pbc / (double) area_abc;
+    *v = (double) area_pca / (double) area_abc;
+    *w = (double) area_pab / (double) area_abc;
 }
 
 bool is_top_left(const Point2D a, const Point2D b, const bool clockwise) {
