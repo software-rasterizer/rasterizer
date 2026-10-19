@@ -124,12 +124,10 @@ Vec4 perspective_vec(const Vec4 vec1) {
         return vec1; // w is too low
     }
 
-    const float inv_w = 1 / vec1.w;
-
     return (Vec4){
-        .x = vec1.x * inv_w,
-        .y = vec1.y * inv_w,
-        .z = vec1.z * inv_w,
+        .x = vec1.x / vec1.w,
+        .y = vec1.y / vec1.w,
+        .z = vec1.z / vec1.w,
         .w = 1
     };
 }
@@ -168,11 +166,9 @@ Vec2 normalize_vec2(const Vec2 vec1) {
         return vec1;
     }
 
-    const float inv_length = 1 / length;
-
     return (Vec2){
-        .x = vec1.x * inv_length,
-        .y = vec1.y * inv_length
+        .x = vec1.x / length,
+        .y = vec1.y / length
     };
 }
 
@@ -184,12 +180,10 @@ Vec3 normalize_vec3(const Vec3 vec1) {
         return vec1;
     }
 
-    const float inv_length = 1 / length;
-
     return (Vec3){
-        .x = vec1.x * inv_length,
-        .y = vec1.y * inv_length,
-        .z = vec1.z * inv_length
+        .x = vec1.x / length,
+        .y = vec1.y / length,
+        .z = vec1.z / length
     };
 }
 
@@ -201,12 +195,10 @@ Vec4 normalize_vec4(const Vec4 vec1) {
         return vec1;
     }
 
-    const float inv_length = 1 / length;
-
     return (Vec4){
-        .x = vec1.x * inv_length,
-        .y = vec1.y * inv_length,
-        .z = vec1.z * inv_length,
+        .x = vec1.x / length,
+        .y = vec1.y / length,
+        .z = vec1.z / length,
         .w = 1
     };
 }
@@ -392,27 +384,25 @@ Mat4 mat4_inverse(Mat4 mat1, int* ok) {
         return result;
     }
 
-    const float inv_det = 1.0f / det;
+    result.m[0][0] = (a11 * b11 - a12 * b10 + a13 * b09) / det;
+    result.m[0][1] = (-a01 * b11 + a02 * b10 - a03 * b09) / det;
+    result.m[0][2] = (a31 * b05 - a32 * b04 + a33 * b03) / det;
+    result.m[0][3] = (-a21 * b05 + a22 * b04 - a23 * b03) / det;
 
-    result.m[0][0] = (a11 * b11 - a12 * b10 + a13 * b09) * inv_det;
-    result.m[0][1] = (-a01 * b11 + a02 * b10 - a03 * b09) * inv_det;
-    result.m[0][2] = (a31 * b05 - a32 * b04 + a33 * b03) * inv_det;
-    result.m[0][3] = (-a21 * b05 + a22 * b04 - a23 * b03) * inv_det;
+    result.m[1][0] = (-a10 * b11 + a12 * b08 - a13 * b07) / det;
+    result.m[1][1] = (a00 * b11 - a02 * b08 + a03 * b07) / det;
+    result.m[1][2] = (-a30 * b05 + a32 * b02 - a33 * b01) / det;
+    result.m[1][3] = (a20 * b05 - a22 * b02 + a23 * b01) / det;
 
-    result.m[1][0] = (-a10 * b11 + a12 * b08 - a13 * b07) * inv_det;
-    result.m[1][1] = (a00 * b11 - a02 * b08 + a03 * b07) * inv_det;
-    result.m[1][2] = (-a30 * b05 + a32 * b02 - a33 * b01) * inv_det;
-    result.m[1][3] = (a20 * b05 - a22 * b02 + a23 * b01) * inv_det;
+    result.m[2][0] = (a10 * b10 - a11 * b08 + a13 * b06) / det;
+    result.m[2][1] = (-a00 * b10 + a01 * b08 - a03 * b06) / det;
+    result.m[2][2] = (a30 * b04 - a31 * b02 + a33 * b00) / det;
+    result.m[2][3] = (-a20 * b04 + a21 * b02 - a23 * b00) / det;
 
-    result.m[2][0] = (a10 * b10 - a11 * b08 + a13 * b06) * inv_det;
-    result.m[2][1] = (-a00 * b10 + a01 * b08 - a03 * b06) * inv_det;
-    result.m[2][2] = (a30 * b04 - a31 * b02 + a33 * b00) * inv_det;
-    result.m[2][3] = (-a20 * b04 + a21 * b02 - a23 * b00) * inv_det;
-
-    result.m[3][0] = (-a10 * b09 + a11 * b07 - a12 * b06) * inv_det;
-    result.m[3][1] = (a00 * b09 - a01 * b07 + a02 * b06) * inv_det;
-    result.m[3][2] = (-a30 * b03 + a31 * b01 - a32 * b00) * inv_det;
-    result.m[3][3] = (a20 * b03 - a21 * b01 + a22 * b00) * inv_det;
+    result.m[3][0] = (-a10 * b09 + a11 * b07 - a12 * b06) / det;
+    result.m[3][1] = (a00 * b09 - a01 * b07 + a02 * b06) / det;
+    result.m[3][2] = (-a30 * b03 + a31 * b01 - a32 * b00) / det;
+    result.m[3][3] = (a20 * b03 - a21 * b01 + a22 * b00) / det;
 
     if (ok) *ok = 1;
     return result;
@@ -455,13 +445,11 @@ Mat4 perspective_mat(const float fov, const float aspect, const float near, cons
     Mat4 m = identity();
 
     const float tan_fov = tanf(fov * 0.5f);
-    const float inv_tan = 1.0f / tan_fov;
-    const float inv_diff = 1.0f / (far - near);
 
-    m.m[0][0] = inv_tan / aspect;
-    m.m[1][1] = 1.0f * inv_tan;
-    m.m[2][2] = -(far + near) * inv_diff;
-    m.m[3][2] = -(2.0f * far * near) * inv_diff;
+    m.m[0][0] = 1 / tan_fov / aspect;
+    m.m[1][1] = 1.0f / tan_fov;
+    m.m[2][2] = -(far + near) / (far - near);
+    m.m[3][2] = -(2.0f * far * near) / (far - near);
     m.m[2][3] = -1.0f;
     m.m[3][3] = 0.0f;
 
