@@ -50,17 +50,17 @@ typedef struct {
 static WinSample win_samples[WINDOW_CAP];  // window samples
 static uint64_t win_head;
 static uint64_t win_count;
-static double win_time;  //
+static double win_time;  // total time in 500ms window
 static uint64_t win_tris;  // triangles in this window
 static uint64_t win_pushes;  //
 
 
-// fetch tail,
+// fetch index of the tail
 static uint64_t win_tail() {
     return (win_head + WINDOW_CAP - win_count) % WINDOW_CAP;
 }
 
-// remove entry from window, pops tail
+// remove entry from window, pops tail; remove triangles and time from window stats
 static void win_pop() {
     const uint64_t t = win_tail();
     win_time -= win_samples[t].ft;
@@ -84,10 +84,11 @@ static void win_resync() {
 }
 
 static void win_push(const double ft, const uint64_t tris) {
-    if (win_count == WINDOW_CAP) win_pop(); // clear window
+    if (win_count == WINDOW_CAP) win_pop(); // pop oldest
 
+    // insert at win_head
     win_samples[win_head] = (WinSample){ ft, tris };
-    win_head = (win_head + 1) % WINDOW_CAP;
+    win_head = (win_head + 1) % WINDOW_CAP;  // loop around if cap reached
     win_count++;
     win_time += ft;
     win_tris += tris;
