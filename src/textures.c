@@ -31,7 +31,6 @@ bool load_tex(const char* path, Texture* out) {
         return 0;
     }
 
-
     for (int y = 0; y < out->h; y++) {
         for (int x = 0; x < out->w; x++) {
             const uint8_t* pixel = &img.data[(y * img.width + x) * img.channels]; // 3 pixels at once for rgb
