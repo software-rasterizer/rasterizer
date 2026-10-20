@@ -72,3 +72,10 @@ cmake -B build -G Ninja
 cmake --build build -j 8
 ```
 
+# Models
+
+Boggie, Diablo3 pose and the african head are used as test models. All models were taken from https://github.com/ssloy/tinyrenderer/tree/master/obj, with the permissions from their respective creators.
+
+Boggie: ``rasterizer.exe model ./objects/diablo3/diablo3_pose.obj``
+Diablo3: ``rasterizer.exe model ./objects/african_head/african_head.obj ./objects/african_head/african_head_eye_inner.obj``
+African Head: ``rasterizer.exe model ./objects/boggie/body.obj ./objects/boggie/eyes.obj ./objects/boggie/head.obj``
