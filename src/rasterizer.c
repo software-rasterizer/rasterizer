@@ -3,7 +3,6 @@
 #include "math.h"
 #include "rasterizer.h"
 #include "stdlib.h"
-#include "tga.h"
 
 #include <math.h>
 
@@ -37,7 +36,7 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
         (Point2D){ (uint16_t) c.x, (uint16_t) c.y }
     );
     // ensure this is CCW for Pineda's to work
-    if (area > 0) {
+    if (area < 0) {
         const RasterizerVertex temp = b;
         b = c;
         c = temp;
@@ -73,9 +72,9 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
                 false
             );
 
-            const bool inside_u = u > 0 || (u == 0 && edge1tl);
-            const bool inside_v = v > 0 || (v == 0 && edge2tl);
-            const bool inside_w = w > 0 || (w == 0 && edge3tl);
+            const bool inside_u = u > 0 || (u == 0 && edge2tl);
+            const bool inside_v = v > 0 || (v == 0 && edge3tl);
+            const bool inside_w = w > 0 || (w == 0 && edge1tl);
 
             // render if it's completely inside
             if (inside_u && inside_v && inside_w) {
