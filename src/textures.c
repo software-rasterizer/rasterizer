@@ -1,9 +1,7 @@
 #include "textures.h"
-
-#include <math.h>
-
 #include "tga.h"
 
+#include <math.h>
 #include <stdlib.h>
 
 // load texture from TGA file
