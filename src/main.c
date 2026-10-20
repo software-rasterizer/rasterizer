@@ -214,11 +214,12 @@ int main(int argc, char** argv) {
 
         // render model
         if (*mode == 'm') {
-            for (int i = 0; i < argc - 2; i++) {
-                const bool* keystate = SDL_GetKeyboardState(nullptr);
+            const bool* keystate = SDL_GetKeyboardState(nullptr);
 
-                // WASD for movement, arrow keys for rotation
-                handle_movement(keystate, &transform);
+            // WASD for movement, arrow keys for rotation
+            handle_movement(keystate, &transform);
+
+            for (int i = 0; i < argc - 2; i++) {
                 render(&models[i], transform, display, zbuffer, max_bbox);
             }
         }
