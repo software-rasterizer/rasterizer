@@ -1,13 +1,12 @@
+#include "benchmark.h"
 #include "display.h"
 #include "gmath.h"
 #include "math.h"
 #include "rasterizer.h"
 #include "stdlib.h"
+#include "textures.h"
 
 #include <math.h>
-
-#include "benchmark.h"
-#include "textures.h"
 #include "SDL3/SDL_timer.h"
 
 
@@ -201,16 +200,6 @@ Mat4 viewport_mat4(const float width, const float height) {
     m.m[3][2] = 0.0f;
 
     return m;
-}
-
-// clipping (not used)
-Point3D* clip_triangle(Point3D* begin, Point3D* end) {
-    /*Vec4 equations = {
-        {0.f, 0.f, 1.f, 1.f}, // Z + W > 0
-        {0.f, 0.f -1.f, 1.f} // -Z + W > 0
-    };
-
-    Point3D result[12];*/
 }
 
 // rendering pipeline
