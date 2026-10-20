@@ -39,68 +39,12 @@ bool is_top_left(const Point2D a, const Point2D b, const bool clockwise) {
  * vector functions
 */
 
-Vec2 add_vec2(const Vec2 vec1, const Vec2 vec2) {
-    return (Vec2){
-        .x = vec1.x + vec2.x,
-        .y = vec1.y + vec2.y
-    };
-}
-
-Vec3 add_vec3(const Vec3 vec1, const Vec3 vec2) {
-    return (Vec3){
-        .x = vec1.x + vec2.x,
-        .y = vec1.y + vec2.y,
-        .z = vec1.z + vec2.z
-    };
-}
-
-Vec4 add_vec4(const Vec4 vec1, const Vec4 vec2) {
-    return (Vec4){
-        .x = vec1.x + vec2.x,
-        .y = vec1.y + vec2.y,
-        .z = vec1.z + vec2.z,
-        .w = vec1.w + vec2.w
-    };
-}
-
-Vec2 sub_vec2(const Vec2 vec1, const Vec2 vec2) {
-    return (Vec2){
-        .x = vec1.x - vec2.x,
-        .y = vec1.y - vec2.y
-    };
-}
-
 Vec3 sub_vec3(const Vec3 vec1, const Vec3 vec2) {
     return (Vec3){
         .x = vec1.x - vec2.x,
         .y = vec1.y - vec2.y,
         .z = vec1.z - vec2.z
     };
-}
-
-Vec4 sub_vec4(const Vec4 vec1, const Vec4 vec2) {
-    return (Vec4){
-        .x = vec1.x - vec2.x,
-        .y = vec1.y - vec2.y,
-        .z = vec1.z - vec2.z,
-        .w = vec1.w - vec2.w
-    };
-}
-
-Vec2 scale_vec2(const Vec2 vec1, const float s) {
-    return (Vec2){ vec1.x * s, vec1.y * s };
-}
-
-Vec3 scale_vec3(const Vec3 vec1, const float s) {
-    return (Vec3){ vec1.x * s, vec1.y * s, vec1.z * s };
-}
-
-Vec4 scale_vec4(const Vec4 vec1, const float s) {
-    return (Vec4){ vec1.x * s, vec1.y * s, vec1.z * s, vec1.w * s };
-}
-
-float dot_vec2(const Vec2 vec1, const Vec2 vec2) {
-    return vec1.x * vec2.x + vec1.y * vec2.y;
 }
 
 float dot_vec3(const Vec3 vec1, const Vec3 vec2) {
@@ -131,44 +75,8 @@ Vec4 perspective_vec(const Vec4 vec1) {
     };
 }
 
-float len_vec2(const Vec2 vec1) {
-    return sqrtf(vec1.x * vec1.x + vec1.y * vec1.y);
-}
-
 float len_vec3(const Vec3 vec1) {
     return sqrtf(vec1.x * vec1.x + vec1.y * vec1.y + vec1.z * vec1.z);
-}
-
-float len_vec4(const Vec4 vec1) {
-    return sqrtf(vec1.x * vec1.x + vec1.y * vec1.y + vec1.z * vec1.z);
-}
-
-// used for faster comparisons since a > b => sqrt(a) > sqrt(b)
-float sqlen_vec2(const Vec2 vec1) {
-    return vec1.x * vec1.x + vec1.y * vec1.y;
-}
-
-float sqlen_vec3(const Vec3 vec1) {
-    return vec1.x * vec1.x + vec1.y * vec1.y + vec1.z * vec1.z;
-}
-
-float sqlen_vec4(const Vec4 vec1) {
-    return vec1.x * vec1.x + vec1.y * vec1.y + vec1.z * vec1.z + vec1.w * vec1.w;
-}
-
-Vec2 normalize_vec2(const Vec2 vec1) {
-    const float length = len_vec2(vec1);
-
-    if (length < 0.0001) {
-        // placeholder value stops inv_length from becoming inf
-        fprintf(stderr, "Vector with length zero. Skipping.");
-        return vec1;
-    }
-
-    return (Vec2){
-        .x = vec1.x / length,
-        .y = vec1.y / length
-    };
 }
 
 Vec3 normalize_vec3(const Vec3 vec1) {
@@ -186,71 +94,9 @@ Vec3 normalize_vec3(const Vec3 vec1) {
     };
 }
 
-Vec4 normalize_vec4(const Vec4 vec1) {
-    const float length = len_vec4(vec1);
-
-    if (length < 0.0001) {
-        fprintf(stderr, "Vector with length zero. Skipping.");
-        return vec1;
-    }
-
-    return (Vec4){
-        .x = vec1.x / length,
-        .y = vec1.y / length,
-        .z = vec1.z / length,
-        .w = 1
-    };
-}
-
-float lerp(const float a, const float b, const float t) {
-    return (b - a) * t + a;
-}
-
-Vec2 lerp_vec2(const Vec2 vec1, const Vec2 vec2, const float t) {
-    Vec2 v = { 0 };
-    v.x = lerp(vec1.x, vec2.x, t);
-    v.y = lerp(vec1.y, vec2.y, t);
-    return v;
-}
-
-Vec3 lerp_vec3(const Vec3 vec1, const Vec3 vec2, const float t) {
-    Vec3 v = { 0 };
-    v.x = lerp(vec1.x, vec2.x, t);
-    v.y = lerp(vec1.y, vec2.y, t);
-    v.z = lerp(vec1.z, vec2.z, t);
-    return v;
-}
-
-Vec4 lerp_vec4(const Vec4 vec1, const Vec4 vec2, const float t) {
-    Vec4 v = { 0 };
-    v.x = lerp(vec1.x, vec2.x, t);
-    v.y = lerp(vec1.y, vec2.y, t);
-    v.z = lerp(vec1.z, vec2.z, t);
-    v.w = lerp(vec1.w, vec2.w, t);
-    return v;
-}
-
-Vec2 neg_vec2(const Vec2 vec1) {
-    return scale_vec2(vec1, -1);
-}
-
-Vec3 neg_vec3(const Vec3 vec1) {
-    return scale_vec3(vec1, -1);
-}
-
-Vec4 neg_vec4(const Vec4 vec1) {
-    return scale_vec4(vec1, -1);
-}
-
 /*
  * matrix functions
  */
-
-Mat3 identity_mat3() {
-    Mat3 m = { 0 };
-    m.m[0][0] = m.m[1][1] = m.m[2][2] = 1.0f;
-    return m;
-}
 
 Mat4 identity() {
     Mat4 m = { 0 };
@@ -346,65 +192,6 @@ Mat4 transpose(const Mat4 mat1) {
     }
 
     return transp_mat;
-}
-
-// cofactor method, used claude to write function given its tedious
-Mat4 mat4_inverse(Mat4 mat1, int* ok) {
-    // extract from matrix
-    const float a00 = mat1.m[0][0], a01 = mat1.m[0][1], a02 = mat1.m[0][2], a03 = mat1.m[0][3];
-    const float a10 = mat1.m[1][0], a11 = mat1.m[1][1], a12 = mat1.m[1][2], a13 = mat1.m[1][3];
-    const float a20 = mat1.m[2][0], a21 = mat1.m[2][1], a22 = mat1.m[2][2], a23 = mat1.m[2][3];
-    const float a30 = mat1.m[3][0], a31 = mat1.m[3][1], a32 = mat1.m[3][2], a33 = mat1.m[3][3];
-
-    // 2x2 sub-determinants
-    const float b00 = a00 * a11 - a01 * a10;
-    const float b01 = a00 * a12 - a02 * a10;
-    const float b02 = a00 * a13 - a03 * a10;
-    const float b03 = a01 * a12 - a02 * a11;
-    const float b04 = a01 * a13 - a03 * a11;
-    const float b05 = a02 * a13 - a03 * a12;
-    const float b06 = a20 * a31 - a21 * a30;
-    const float b07 = a20 * a32 - a22 * a30;
-    const float b08 = a20 * a33 - a23 * a30;
-    const float b09 = a21 * a32 - a22 * a31;
-    const float b10 = a21 * a33 - a23 * a31;
-    const float b11 = a22 * a33 - a23 * a32;
-
-    // calculate determinant
-    const float det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
-
-    Mat4 result;
-    if (fabsf(det) < 1e-8f) {
-        if (ok) *ok = 0;
-        // fall back to identity
-        for (int r = 0; r < 4; r++)
-            for (int c = 0; c < 4; c++)
-                result.m[r][c] = r == c ? 1.0f : 0.0f;
-        return result;
-    }
-
-    result.m[0][0] = (a11 * b11 - a12 * b10 + a13 * b09) / det;
-    result.m[0][1] = (-a01 * b11 + a02 * b10 - a03 * b09) / det;
-    result.m[0][2] = (a31 * b05 - a32 * b04 + a33 * b03) / det;
-    result.m[0][3] = (-a21 * b05 + a22 * b04 - a23 * b03) / det;
-
-    result.m[1][0] = (-a10 * b11 + a12 * b08 - a13 * b07) / det;
-    result.m[1][1] = (a00 * b11 - a02 * b08 + a03 * b07) / det;
-    result.m[1][2] = (-a30 * b05 + a32 * b02 - a33 * b01) / det;
-    result.m[1][3] = (a20 * b05 - a22 * b02 + a23 * b01) / det;
-
-    result.m[2][0] = (a10 * b10 - a11 * b08 + a13 * b06) / det;
-    result.m[2][1] = (-a00 * b10 + a01 * b08 - a03 * b06) / det;
-    result.m[2][2] = (a30 * b04 - a31 * b02 + a33 * b00) / det;
-    result.m[2][3] = (-a20 * b04 + a21 * b02 - a23 * b00) / det;
-
-    result.m[3][0] = (-a10 * b09 + a11 * b07 - a12 * b06) / det;
-    result.m[3][1] = (a00 * b09 - a01 * b07 + a02 * b06) / det;
-    result.m[3][2] = (-a30 * b03 + a31 * b01 - a32 * b00) / det;
-    result.m[3][3] = (a20 * b03 - a21 * b01 + a22 * b00) / det;
-
-    if (ok) *ok = 1;
-    return result;
 }
 
 Mat4 translate(const Vec3 t) {
