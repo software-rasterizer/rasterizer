@@ -182,7 +182,7 @@ Mat4 model_mat4(const Transform t) {
 
 // 2. world to view/camera-space
 Mat4 camera_mat4(const Vec3 from, const Vec3 to) {
-    const Vec3 up = { 0.0f, 1.0f, 0.0f }; // arbitrary up
+    const Vec3 up = { 0.0f, 1.0f, 0.0f }; // arbitrary up, treat Y as up
     const Mat4 view = look_at(from, to, up);
 
     return view;
