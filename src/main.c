@@ -9,7 +9,6 @@
 #include "objloader.h"
 #include "rasterizer.h"
 #include "types.h"
-#include "tga.h"
 
 
 // helper func
