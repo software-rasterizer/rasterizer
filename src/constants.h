@@ -10,3 +10,4 @@
 #define WINDOW_CAP 4096      // cap windows for rolling window
 #define PERCENTILE_INTERVAL 30  // recalc p95 and p99 every x frames
 #define FONT_PATH "RobotoMono.ttf"
+#define BENCHMARKING 1
