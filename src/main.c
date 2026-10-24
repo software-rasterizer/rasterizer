@@ -1,3 +1,4 @@
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <SDL3/SDL.h>
@@ -9,6 +10,9 @@
 #include "objloader.h"
 #include "rasterizer.h"
 #include "types.h"
+
+
+volatile sig_atomic_t shutdown_requested = 0;
 
 
 // helper func
@@ -51,11 +55,23 @@ void print_if_not_benchmarking(const char* content, ...) {
     }
 }
 
+void handle_sigint(int sig) {
+    printf("TERMINATING (or whatever)");
+    fflush(stdout);
+    (void)sig;
+    shutdown_requested = 1;
+}
+
 int main(int argc, char** argv) {
+    setvbuf(stdout, nullptr, _IOLBF, 0); // do not buffer stdout
     if (argc < 2) {
         fprintf(stderr, "Not enough arguments specified.");
         return 1;
     }
+
+    // handle termination for clean up
+    signal(SIGTERM, handle_sigint);
+    signal(SIGINT, handle_sigint);
 
     const char* mode = argv[1];
     constexpr char modes[] = { 'l', 't', 'm', 'h' };
@@ -202,20 +218,19 @@ int main(int argc, char** argv) {
             return 1;
     }
 
-    bool quit = false;
     SDL_Event event;
 
     // counters
     const uint64_t freq = SDL_GetPerformanceFrequency();
     uint64_t last = SDL_GetPerformanceCounter();
 
-    while (!quit) {
+    while (!shutdown_requested) {
         while (SDL_PollEvent(&event)) {
             imgui_process_event(&event);
 
             switch (event.type) {
                 case SDL_EVENT_QUIT:
-                    quit = true;
+                    shutdown_requested = 1;
                     break;
                 default:
                     break;
@@ -276,6 +291,7 @@ int main(int argc, char** argv) {
     printf("max frame time (fps): %fms (%f fps)\n", results.max_ft, results.min_fps);
     printf("triangles (tps): %zu (%f tps)\n", results.tri_count, results.avg_tps);
     printf("---- END BENCHMARKS -----\n");
+    fflush(stdout);
 
 
     // cleanup window and renderer and quit SDL
