@@ -336,7 +336,7 @@ Model parse_obj_file(char* fp) {
     strcat(diffuse_fp, "_diffuse.tga");
 
     load_tex(diffuse_fp, &tex);
-    printf("%d %d\n", tex.w, tex.h);
+    // printf("%d %d\n", tex.w, tex.h);
 
     free(content);
 
