@@ -42,6 +42,14 @@ void handle_movement(const bool* keystate, Transform* transform) {
     if (keystate[SDL_SCANCODE_LEFT]) transform->rot.y += .03f;
 }
 
+void print_if_not_benchmarking(const char* content, ...) {
+    if (!BENCHMARKING) {
+        va_list args;
+        va_start(args, content);
+        vprintf(content, args);
+        va_end(args);
+    }
+}
 
 int main(int argc, char** argv) {
     if (argc < 2) {
@@ -91,7 +99,13 @@ int main(int argc, char** argv) {
     imgui_init(win, renderer);
 
     // screen & zbuffer
-    SDL_Texture* screenTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
+    SDL_Texture* screenTexture = SDL_CreateTexture(
+        renderer,
+        SDL_PIXELFORMAT_RGBA8888,
+        SDL_TEXTUREACCESS_STREAMING,
+        RASTERIZER_WIDTH,
+        RASTERIZER_HEIGHT
+    );
     Display* display = getDisplay();
     ZBuffer* zbuffer = getZBuffer();
     init_zbuffer(zbuffer);
@@ -122,7 +136,7 @@ int main(int argc, char** argv) {
             uint16_t y2 = strtol(argv[5], nullptr, 10);
             draw_line((Point2D){ x1, y1 }, (Point2D){ x2, y2 }, display, zbuffer);
         }
-            break;
+        break;
         case 't': {
             // render triangle, needs 6 additional inputs
             if (argc < 8) {
@@ -139,15 +153,15 @@ int main(int argc, char** argv) {
 
             // hard coded z
             render_triangle(
-                (RasterizerVertex) { x1, y1, 1 },
-                (RasterizerVertex) { x2, y2, 1},
-                (RasterizerVertex) { x3, y3, 1},
-                &(Texture) { 0 },
+                (RasterizerVertex){ x1, y1, 1 },
+                (RasterizerVertex){ x2, y2, 1 },
+                (RasterizerVertex){ x3, y3, 1 },
+                &(Texture){ 0 },
                 display,
                 zbuffer
             );
         }
-            break;
+        break;
         case 'm':
             // render model
             if (argc < 3) {
@@ -155,10 +169,17 @@ int main(int argc, char** argv) {
                 return 1;
             }
 
-            printf("Loading meshes...\n");
+            print_if_not_benchmarking("Loading meshes...\n");
             for (int i = 0; i < argc - 2; i++) {
                 models[i] = parse_obj_file(argv[i + 2]);
-                printf("Loaded model #%d\n%zu vertices %zu texture points %zu normals %zu faces\n", i, models[i].mesh.pos_count, models[i].mesh.tex_count, models[i].mesh.norm_count, models[i].mesh.tri_count);
+                print_if_not_benchmarking(
+                    "Loaded model #%d\n%zu vertices %zu texture points %zu normals %zu faces\n",
+                     i,
+                     models[i].mesh.pos_count,
+                     models[i].mesh.tex_count,
+                     models[i].mesh.norm_count,
+                     models[i].mesh.tri_count
+                );
             }
 
             for (int i = 0; i < argc - 2; i++) {
@@ -167,10 +188,10 @@ int main(int argc, char** argv) {
 
             for (int i = 0; i < argc - 2; i++) {
                 render(&models[i], transform, display, zbuffer, max_bbox);
-                printf("Rendered %d\n", i);
+                print_if_not_benchmarking("Rendered %d\n", i);
             }
 
-            printf("Mesh loaded\n");
+            print_if_not_benchmarking("Mesh loaded\n");
 
             break;
         case 'h':
@@ -203,7 +224,7 @@ int main(int argc, char** argv) {
 
         // benchmarks
         const uint64_t now = SDL_GetPerformanceCounter();
-        record_frame_time((double)(now-last) * 1000.0f / freq);
+        record_frame_time((double) (now - last) * 1000.0f / freq);
         last = now;
 
         // clear display
@@ -265,7 +286,7 @@ int main(int argc, char** argv) {
     SDL_Quit();
 
     if (*mode == 'm') {
-        for (int i = 0; i < argc-2; i++) {
+        for (int i = 0; i < argc - 2; i++) {
             free_model(&models[i]);
         }
     }
