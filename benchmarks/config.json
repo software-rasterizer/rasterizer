@@ -1,0 +1,30 @@
+{
+    "version": 1.0,
+    "base_path": "/path/to/rasterizer-folder",
+    "scenarios": {
+        "boggie": {
+            "name": "Boggie",
+            "command_args": [
+                "model",
+                "./objects/diablo3/diablo3_pose.obj"
+            ]
+        },
+        "diablo3": {
+            "name": "Diablo3",
+            "command_args": [
+                "model",
+                "./objects/boggie/body.obj",
+                "./objects/boggie/eyes.obj",
+                "./objects/boggie/head.obj"
+            ]
+        },
+        "head": {
+            "name": "Head",
+            "command_args": [
+                "model",
+                "./objects/african_head/african_head.obj",
+                "./objects/african_head/african_head_eye_inner.obj"
+            ]
+        }
+    }
+}
