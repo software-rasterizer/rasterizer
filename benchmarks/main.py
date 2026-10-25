@@ -2,9 +2,8 @@ import json
 import os.path
 import signal
 import subprocess
-import time
 from json import JSONDecodeError
-from subprocess import PIPE, TimeoutExpired
+from subprocess import CREATE_NEW_PROCESS_GROUP, PIPE, TimeoutExpired
 from typing import Any
 
 import colorama
@@ -30,21 +29,22 @@ def load_config() -> dict[str, Any]:
 def start_model(exeutable_path: os.PathLike | str, args: list[str]) -> None:
     proc = subprocess.Popen(
         [f"{exeutable_path}", *args],
-        stdout=PIPE,
-        stderr=PIPE
+        stdout = PIPE,
+        stderr = PIPE,
+        creationflags = CREATE_NEW_PROCESS_GROUP,
+        text = True
     )
+
     try:
-        proc.communicate(timeout=1)
+        proc.communicate(timeout = 1)
     except TimeoutExpired as e:
-        print("out1", e.output, e.stderr)
-        proc.terminate()
+        proc.send_signal(signal.CTRL_BREAK_EVENT)
         try:
-            out, err = proc.communicate(timeout=2)
-            print("out2", out, err)
+            out, err = proc.communicate(timeout = 1)
+            print("out:", out)
         except TimeoutExpired:
             proc.kill()
-            out3, err3 = proc.communicate()
-            print("out3", out3, err3)
+            proc.communicate()
 
 
 def get_pid() -> int:
