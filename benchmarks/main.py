@@ -1,5 +1,6 @@
 import json
 import os.path
+import re
 import signal
 import subprocess
 from json import JSONDecodeError
@@ -34,6 +35,7 @@ def start_model(exeutable_path: os.PathLike | str, args: list[str]) -> None:
         creationflags = CREATE_NEW_PROCESS_GROUP,
         text = True
     )
+    out = None
 
     try:
         proc.communicate(timeout = 1)
@@ -41,10 +43,20 @@ def start_model(exeutable_path: os.PathLike | str, args: list[str]) -> None:
         proc.send_signal(signal.CTRL_BREAK_EVENT)
         try:
             out, err = proc.communicate(timeout = 1)
-            print("out:", out)
         except TimeoutExpired:
             proc.kill()
             proc.communicate()
+
+    if out is None:
+        return
+
+    # (\d+) first match = frames
+    # frametime avg, min, max: ([\d.]+)ms \(([\d.]+) fps\)
+    # triangles: ([\d.]+) \(([\d.]+) tps\)
+
+    total_frames = re.findall(r"(\d+)", out)
+    frametimes = re.findall(r"([\d.]+)ms \(([\d.]+) fps\)", out)
+    triangles = re.findall(r"([\d.]+) \(([\d.]+) tps\)", out)
 
 
 def get_pid() -> int:
