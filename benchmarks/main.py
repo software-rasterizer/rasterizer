@@ -78,7 +78,7 @@ if __name__ == '__main__':
 
             for scen in scenarios.values():
                 bar.text(f"Benchmarking scenario {scen["name"]}...")
-                start_model("./cmake-build-debug-mingw/rasterizer.exe", scen["command_args"])
+                start_model("./exes/base.exe", scen["command_args"])
                 bar()
 
             bar.text("Benchmarks completed.")

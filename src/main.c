@@ -56,22 +56,20 @@ void print_if_not_benchmarking(const char* content, ...) {
 }
 
 void handle_sigint(int sig) {
-    printf("TERMINATING (or whatever)");
-    fflush(stdout);
-    (void)sig;
     shutdown_requested = 1;
 }
 
 int main(int argc, char** argv) {
-    setvbuf(stdout, nullptr, _IOLBF, 0); // do not buffer stdout
+    setvbuf(stdout, nullptr, _IONBF, 0); // do not buffer stdout
     if (argc < 2) {
         fprintf(stderr, "Not enough arguments specified.");
         return 1;
     }
 
     // handle termination for clean up
-    signal(SIGTERM, handle_sigint);
-    signal(SIGINT, handle_sigint);
+    (void) signal(SIGTERM, handle_sigint);
+    (void) signal(SIGINT, handle_sigint);
+    (void) signal(SIGBREAK, handle_sigint); // used by py
 
     const char* mode = argv[1];
     constexpr char modes[] = { 'l', 't', 'm', 'h' };
