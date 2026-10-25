@@ -26,8 +26,32 @@ def load_config() -> dict[str, Any]:
     return data
 
 
+def parse_output(output: str):
+    total_frames = re.findall(r"(\d+)", output)
+    frametimes = re.findall(r"([\d.]+)ms \(([\d.]+) fps\)", output)
+    triangles = re.findall(r"([\d.]+) \(([\d.]+) tps\)", output)
+
+    return {
+        "total_frames": total_frames[0],
+        "frame_time": {
+            "avg": frametimes[0][0],
+            "min": frametimes[1][0],
+            "max": frametimes[2][0]
+        },
+        "fps": {
+            "avg": frametimes[0][1],
+            "min": frametimes[2][1],
+            "max": frametimes[1][1]
+        },
+        "triangles": {
+            "count": triangles[0][0],
+            "tps": triangles[0][1]
+        }
+    }
+
+
 # start exe with command args for a model
-def start_model(exeutable_path: os.PathLike | str, args: list[str]) -> None:
+def start_model(exeutable_path: os.PathLike | str, args: list[str]) -> str | None:
     proc = subprocess.Popen(
         [f"{exeutable_path}", *args],
         stdout = PIPE,
@@ -36,6 +60,9 @@ def start_model(exeutable_path: os.PathLike | str, args: list[str]) -> None:
         text = True
     )
     out = None
+
+    pid = proc.pid
+    # TODO: start cpu and memory stats here
 
     try:
         proc.communicate(timeout = 1)
@@ -48,19 +75,9 @@ def start_model(exeutable_path: os.PathLike | str, args: list[str]) -> None:
             proc.communicate()
 
     if out is None:
-        return
+        return None
 
-    # (\d+) first match = frames
-    # frametime avg, min, max: ([\d.]+)ms \(([\d.]+) fps\)
-    # triangles: ([\d.]+) \(([\d.]+) tps\)
-
-    total_frames = re.findall(r"(\d+)", out)
-    frametimes = re.findall(r"([\d.]+)ms \(([\d.]+) fps\)", out)
-    triangles = re.findall(r"([\d.]+) \(([\d.]+) tps\)", out)
-
-
-def get_pid() -> int:
-    pass
+    return out
 
 
 def fetch_cpu() -> float:
@@ -90,7 +107,13 @@ if __name__ == '__main__':
 
             for scen in scenarios.values():
                 bar.text(f"Benchmarking scenario {scen["name"]}...")
-                start_model("./exes/base.exe", scen["command_args"])
+                output = start_model("./exes/base.exe", scen["command_args"])
+
+                if not output:
+                    bar.text(f"Error benchmarking {scen["name"]}")
+                    raise Exception(f"Error benchmarking {scen["name"]}")
+
+                stats = parse_output(output)
                 bar()
 
             bar.text("Benchmarks completed.")
