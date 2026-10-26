@@ -6,6 +6,7 @@ import signal
 import statistics
 import subprocess
 import threading
+import time
 from json import JSONDecodeError
 from subprocess import CREATE_NEW_PROCESS_GROUP, PIPE, TimeoutExpired
 from typing import Any
@@ -57,9 +58,10 @@ def parse_output(output: str):
 
 
 
-def benchmark_worker(pid: int) -> None:
+def benchmark_worker(pid: int, name: str) -> None:
     cpu_samples = []
     mem_samples = []
+
     try:
         process = psutil.Process(pid)
         process.cpu_percent() # first call returns 0.0, rest will be correct
@@ -74,13 +76,23 @@ def benchmark_worker(pid: int) -> None:
     except psutil.NoSuchProcess:
         pass
     finally:
-        # TODO: save results to JSON or something
-        print(f"{statistics.fmean(cpu_samples):.3f}%")
-        print(f"{statistics.fmean(mem_samples):.3f} MB")
+        cpu_mem_stats = {
+            "cpu": {
+                "avg": statistics.fmean(cpu_samples),
+                "samples": cpu_samples
+            },
+            "mem": {
+                "avg": statistics.fmean(mem_samples),
+                "samples": mem_samples
+            }
+        }
+
+        with open(os.path.join(os.getcwd(), f"samples/{time.strftime("%Y%m%d-%H%M")}-{name}.json"), "w") as f:
+            json.dump(cpu_mem_stats, f)
 
 
 # start exe with command args for a model
-def start_model(exeutable_path: os.PathLike | str, args: list[str]) -> str | None:
+def start_model(exeutable_path: os.PathLike | str, args: list[str], name: str) -> str | None:
     proc = subprocess.Popen(
         [f"{exeutable_path}", *args],
         stdout = PIPE,
@@ -91,7 +103,7 @@ def start_model(exeutable_path: os.PathLike | str, args: list[str]) -> str | Non
     out = None
 
     pid = proc.pid
-    thread = threading.Thread(target=benchmark_worker,args=(pid,))
+    thread = threading.Thread(target=benchmark_worker,args=(pid,name,))
     thread.start()
 
     try:
@@ -120,12 +132,15 @@ if __name__ == '__main__':
             print(f"{Fore.RED}Misformatted JSON config, exiting{Fore.RESET}")
             exit()
 
+        if not os.path.exists(os.path.join(os.getcwd(), "samples")):
+            os.mkdir(os.path.join(os.getcwd(), "samples"))
+
         with alive_bar(len(scenarios)) as bar:
             bar.text("Loading benchmarks...")
 
             for scen in scenarios.values():
                 bar.text(f"Benchmarking scenario {scen["name"]}...")
-                output = start_model("./exes/base.exe", scen["command_args"])
+                output = start_model("./exes/base.exe", scen["command_args"], scen["name"])
 
                 if not output:
                     bar.text(f"Error benchmarking {scen["name"]}")
