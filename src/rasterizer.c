@@ -215,7 +215,7 @@ void render(
 
     const Mat4 model_mat = model_mat4(transform);
     const Mat4 camera = camera_mat4((Vec3){ 0, 0, camera_z }, bbox.center); // constants for now
-    const Mat4 projection = perspective_mat(M_PI / 3.0f, (float) 16 / 9, 0.01f, 1000.0f); // M_PI / 3 is approx 60 deg
+    const Mat4 projection = perspective_mat(M_PI / 3.0f, 16.f / 9.f, 0.01f, 100.0f); // M_PI / 3 is approx 60 deg
     const Mat4 viewport = viewport_mat4(RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
 
     // benchmarks
