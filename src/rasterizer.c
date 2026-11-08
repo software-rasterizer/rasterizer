@@ -35,7 +35,7 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
         (Point2D){ (uint16_t) c.x, (uint16_t) c.y }
     );
     // ensure this is CCW for Pineda's to work
-    if (area < 0) {
+    if (area > 0) {
         const RasterizerVertex temp = b;
         b = c;
         c = temp;
