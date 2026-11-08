@@ -29,7 +29,7 @@ void barycentric(const Point2D p, const Point2D a, const Point2D b, const Point2
 
 bool is_top_left(const Point2D a, const Point2D b, const bool clockwise) {
     const bool isTopEdge = a.y == b.y && (clockwise ? b.x > a.x : b.x < a.x); // same y, b right of a
-    const bool isLeftEdge = clockwise ? b.y > a.y : b.y < a.y;
+    const bool isLeftEdge = clockwise ? b.y < a.y : b.y > a.y;
 
     return isTopEdge || isLeftEdge;
 };
