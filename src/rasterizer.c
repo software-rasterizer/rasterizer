@@ -80,13 +80,13 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
                 const double z = u * a.z + v * b.z + w * c.z;
                 const double current_z = zbuffer->zbuffer[y][x];
 
+                const double iw = u * a.inv_w + v * b.inv_w + w * c.inv_w;
+                const double tu = (u * a.uv.x * a.inv_w + v * b.uv.x * b.inv_w + w * c.uv.x * c.inv_w) / iw;
+                const double tv = (u * a.uv.y * a.inv_w + v * b.uv.y * b.inv_w + w * c.uv.y * c.inv_w) / iw;
+
+                const uint32_t color = tex_sample(tex, tu, tv);
+
                 if (z <= current_z) {
-                    const double iw = u * a.inv_w + v * b.inv_w + w * c.inv_w;
-                    const double tu = (u * a.uv.x * a.inv_w + v * b.uv.x * b.inv_w + w * c.uv.x * c.inv_w) / iw;
-                    const double tv = (u * a.uv.y * a.inv_w + v * b.uv.y * b.inv_w + w * c.uv.y * c.inv_w) / iw;
-
-                    const uint32_t color = tex_sample(tex, tu, tv);
-
                     put_pixel((Pixel3D){
                         x,
                         y,
