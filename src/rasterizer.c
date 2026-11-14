@@ -115,23 +115,12 @@ BoundingBox get_max_bounding_max(ObjMesh* mesh1, const BoundingBox bbox2) {
     BoundingBox max_bbox;
     const BoundingBox bbox1 = calculate_bounding_box(mesh1);
 
-    if (bbox1.min.x < bbox2.min.x) max_bbox.min.x = bbox1.min.x;
-    else max_bbox.min.x = bbox2.min.x;
-
-    if (bbox1.min.y < bbox2.min.y) max_bbox.min.y = bbox1.min.y;
-    else max_bbox.min.y = bbox2.min.y;
-
-    if (bbox1.min.z < bbox2.min.z) max_bbox.min.z = bbox1.min.z;
-    else max_bbox.min.z = bbox2.min.z;
-
-    if (bbox1.max.x > bbox2.max.x) max_bbox.max.x = bbox1.max.x;
-    else max_bbox.max.x = bbox2.max.x;
-
-    if (bbox1.max.y > bbox2.max.y) max_bbox.max.y = bbox1.max.y;
-    else max_bbox.max.y = bbox2.max.y;
-
-    if (bbox1.max.z > bbox2.max.z) max_bbox.max.z = bbox1.max.z;
-    else max_bbox.max.z = bbox2.max.z;
+    max_bbox.min.x = bbox1.min.x < bbox2.min.x ? bbox1.min.x : bbox2.min.x;
+    max_bbox.min.y = bbox1.min.y < bbox2.min.y ? bbox1.min.y : bbox2.min.y;
+    max_bbox.min.z = bbox1.min.z < bbox2.min.z ? bbox1.min.z : bbox2.min.z;
+    max_bbox.max.x = bbox1.max.x > bbox2.max.x ? bbox1.max.x : bbox2.max.x;
+    max_bbox.max.y = bbox1.max.y > bbox2.max.y ? bbox1.max.y : bbox2.max.y;
+    max_bbox.max.z = bbox1.max.z > bbox2.max.z ? bbox1.max.z : bbox2.max.z;
 
     center_bounding_box(&max_bbox);
 
