@@ -7,10 +7,10 @@
 // left -> c > 0; right -> c < 0; on line -> c = 0
 // the result of this is 2 * area
 int64_t edge_function(const Point2D a, const Point2D b, const Point2D c) {
-    const int32_t bax = b.x - a.x;
-    const int32_t bay = b.y - a.y;
-    const int32_t cax = c.x - a.x;
-    const int32_t cay = c.y - a.y;
+    const int64_t bax = (int64_t)b.x - a.x;
+    const int64_t bay = (int64_t)b.y - a.y;
+    const int64_t cax = (int64_t)c.x - a.x;
+    const int64_t cay = (int64_t)c.y - a.y;
 
     return bax * cay - bay * cax;
 }
@@ -210,8 +210,8 @@ Mat4 translate(const Vec3 t) {
 // camera-to-world, builds view matrix
 Mat4 look_at(const Vec3 from, const Vec3 to, const Vec3 arbitrary_up) {
     const Vec3 forward = normalize_vec3(sub_vec3(from, to));
-    const Vec3 right = normalize_vec3(cross_vec3(arbitrary_up, forward));
-    const Vec3 up = cross_vec3(forward, right);
+    const Vec3 right = normalize_vec3(cross_vec3(arbitrary_up, forward)); // arbitrary up defines which way is up, direction does not matter
+    const Vec3 up = cross_vec3(forward, right); // calculate actual up, rather than arbitrary
 
     Mat4 m = identity();
     m.m[0][0] = right.x, m.m[1][0] = right.y, m.m[2][0] = right.z;
