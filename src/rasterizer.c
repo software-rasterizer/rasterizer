@@ -263,12 +263,12 @@ void render(
         Vec4 screen1 = mul_mat_with_vec(viewport, perspective_vec(proj1));
         Vec4 screen2 = mul_mat_with_vec(viewport, perspective_vec(proj2));
 
-        int16_t x0 = (int16_t) roundf(screen0.x);
-        int16_t x1 = (int16_t) roundf(screen1.x);
-        int16_t x2 = (int16_t) roundf(screen2.x);
-        int16_t y0 = (int16_t) roundf(screen0.y);
-        int16_t y1 = (int16_t) roundf(screen1.y);
-        int16_t y2 = (int16_t) roundf(screen2.y);
+        uint16_t x0 = (uint16_t) roundf(screen0.x);
+        uint16_t x1 = (uint16_t) roundf(screen1.x);
+        uint16_t x2 = (uint16_t) roundf(screen2.x);
+        uint16_t y0 = (uint16_t) roundf(screen0.y);
+        uint16_t y1 = (uint16_t) roundf(screen1.y);
+        uint16_t y2 = (int16_t) roundf(screen2.y);
         float z0 = screen0.z;
         float z1 = screen1.z;
         float z2 = screen2.z;
