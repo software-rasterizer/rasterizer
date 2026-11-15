@@ -1,6 +1,6 @@
 #include "math.h"
 
-uint16_t min16(const uint16_t n1, const uint16_t n2) {
+int16_t min16(const int16_t n1, const int16_t n2) {
     return n1 < n2 ? n1 : n2;
 }
 
@@ -9,7 +9,7 @@ uint32_t min(const uint32_t n1, const uint32_t n2) {
     return n1 < n2 ? n1 : n2;
 }
 
-uint16_t max16(const uint16_t n1, const uint16_t n2) {
+int16_t max16(const int16_t n1, const int16_t n2) {
     return n1 > n2 ? n1 : n2;
 }
 

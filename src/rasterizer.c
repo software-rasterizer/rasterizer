@@ -12,10 +12,10 @@
 
 void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVertex c, Texture* tex, Display* display, ZBuffer* zbuffer) {
     // calculate bounding box
-    uint16_t minX = (uint16_t) roundf(fminf(a.x, fminf(b.x, c.x)));
-    uint16_t minY = (uint16_t) roundf(fminf(a.y, fminf(b.y, c.y)));
-    uint16_t maxX = (uint16_t) roundf(fmaxf(a.x, fmaxf(b.x, c.x)));
-    uint16_t maxY = (uint16_t) roundf(fmaxf(a.y, fmaxf(b.y, c.y)));
+    int16_t minX = (int16_t) roundf(fminf(a.x, fminf(b.x, c.x)));
+    int16_t minY = (int16_t) roundf(fminf(a.y, fminf(b.y, c.y)));
+    int16_t maxX = (int16_t) roundf(fmaxf(a.x, fmaxf(b.x, c.x)));
+    int16_t maxY = (int16_t) roundf(fmaxf(a.y, fmaxf(b.y, c.y)));
 
     // invalid triangle
     if (minX >= maxX || minY >= maxY) {
@@ -239,7 +239,7 @@ void render(
         const Vec4 proj2 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model_mat, model2)));
 
         // check if any are behind camera
-        if (proj0.w <= 0 || proj1.w <= 0 || proj2.w <= 0) {
+        if (proj0.w <= 0.01 || proj1.w <= 0.01 || proj2.w <= 0.01) {
             continue;
         }
 
@@ -252,19 +252,9 @@ void render(
         Vec4 screen1 = mul_mat_with_vec(viewport, perspective_vec(proj1));
         Vec4 screen2 = mul_mat_with_vec(viewport, perspective_vec(proj2));
 
-        uint16_t x0 = (uint16_t) roundf(screen0.x);
-        uint16_t x1 = (uint16_t) roundf(screen1.x);
-        uint16_t x2 = (uint16_t) roundf(screen2.x);
-        uint16_t y0 = (uint16_t) roundf(screen0.y);
-        uint16_t y1 = (uint16_t) roundf(screen1.y);
-        uint16_t y2 = (int16_t) roundf(screen2.y);
-        float z0 = screen0.z;
-        float z1 = screen1.z;
-        float z2 = screen2.z;
-
-        RasterizerVertex rv0 = { x0, y0, z0, inv_w0, tex0.x, tex0.y };
-        RasterizerVertex rv1 = { x1, y1, z1, inv_w1, tex1.x, tex1.y };
-        RasterizerVertex rv2 = { x2, y2, z2, inv_w2, tex2.x, tex2.y };
+        RasterizerVertex rv0 = { screen0.x, screen0.y, screen0.z, inv_w0, tex0.x, tex0.y };
+        RasterizerVertex rv1 = { screen1.x, screen1.y, screen1.z, inv_w1, tex1.x, tex1.y };
+        RasterizerVertex rv2 = { screen2.x, screen2.y, screen2.z, inv_w2, tex2.x, tex2.y };
 
         render_triangle(rv0, rv1, rv2, &model->diffuse, display, zbuffer);
         tris++;
