@@ -177,7 +177,7 @@ Mat4 camera_mat4(const Vec3 from, const Vec3 to) {
     return view;
 }
 
-// 4. clip to ndc
+// 5. NDC to screen
 Mat4 viewport_mat4(const float width, const float height) {
     Mat4 m = identity();
 
