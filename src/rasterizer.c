@@ -12,27 +12,27 @@
 
 void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVertex c, Texture* tex, Display* display, ZBuffer* zbuffer) {
     // calculate bounding box
-    int16_t minX = (int16_t) roundf(fminf(a.x, fminf(b.x, c.x)));
-    int16_t minY = (int16_t) roundf(fminf(a.y, fminf(b.y, c.y)));
-    int16_t maxX = (int16_t) roundf(fmaxf(a.x, fmaxf(b.x, c.x)));
-    int16_t maxY = (int16_t) roundf(fmaxf(a.y, fmaxf(b.y, c.y)));
+    int32_t minX = (int32_t) roundf(fminf(a.x, fminf(b.x, c.x)));
+    int32_t minY = (int32_t) roundf(fminf(a.y, fminf(b.y, c.y)));
+    int32_t maxX = (int32_t) roundf(fmaxf(a.x, fmaxf(b.x, c.x)));
+    int32_t maxY = (int32_t) roundf(fmaxf(a.y, fmaxf(b.y, c.y)));
 
     // invalid triangle
-    if (minX >= maxX || minY >= maxY) {
+    if (minX >= maxX || minY >= maxY || maxX < 0 || maxY < 0 || minX > RASTERIZER_WIDTH - 1 || minY > RASTERIZER_HEIGHT - 1) {
         return;
     }
 
     // clip to screen bounds
     minX = min16(RASTERIZER_WIDTH-1, max16(minX, 0));
     minY = min16(RASTERIZER_HEIGHT-1, max16(minY, 0));
-    maxX = max16(0, min16(maxX, RASTERIZER_WIDTH - 1));
-    maxY = max16(0, min16(maxY, RASTERIZER_HEIGHT - 1));
+    maxX = max16(0, min(maxX, RASTERIZER_WIDTH - 1));
+    maxY = max16(0, min(maxY, RASTERIZER_HEIGHT - 1));
 
     // calculate area; division by 2 unnecessary
     int64_t area = edge_function(
-        (Point2D){ (uint16_t) a.x, (uint16_t) a.y },
-        (Point2D){ (uint16_t) b.x, (uint16_t) b.y },
-        (Point2D){ (uint16_t) c.x, (uint16_t) c.y }
+        (Point2D){ (int32_t) roundf(a.x), (int32_t) roundf(a.y) },
+        (Point2D){ (int32_t) roundf(b.x), (int32_t) roundf(b.y) },
+        (Point2D){ (int32_t) roundf(c.x), (int32_t) roundf(c.y) }
     );
     // ensure this is CCW for Pineda's to work
     if (area > 0) {
@@ -43,33 +43,23 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
     }
     if (area == 0) return; // invalid/empty triangle
 
+    const Point2D pa = { (int32_t) roundf(a.x), (int32_t) roundf(a.y) };
+    const Point2D pb = { (int32_t) roundf(b.x), (int32_t) roundf(b.y) };
+    const Point2D pc = { (int32_t) roundf(c.x), (int32_t) roundf(c.y) };
+
     for (uint16_t y = minY; y <= maxY; y++) {
         for (uint16_t x = minX; x <= maxX; x++) {
             // barycentric coordinates
             double u, v, w;
             barycentric(
                 (Point2D){ x, y },
-                (Point2D){ (uint16_t) a.x, (uint16_t) a.y },
-                (Point2D){ (uint16_t) b.x, (uint16_t) b.y },
-                (Point2D){ (uint16_t) c.x, (uint16_t) c.y },
+                pa, pb, pc,
                 &u, &v, &w
             );
 
-            const bool edge1tl = is_top_left(
-                (Point2D){ (uint16_t) a.x, (uint16_t) a.y },
-                (Point2D){ (uint16_t) b.x, (uint16_t) b.y },
-                false
-            );
-            const bool edge2tl = is_top_left(
-                (Point2D){ (uint16_t) b.x, (uint16_t) b.y },
-                (Point2D){ (uint16_t) c.x, (uint16_t) c.y },
-                false
-            );
-            const bool edge3tl = is_top_left(
-                (Point2D){ (uint16_t) c.x, (uint16_t) c.y },
-                (Point2D){ (uint16_t) a.x, (uint16_t) a.y },
-                false
-            );
+            const bool edge1tl = is_top_left(pa, pb, false);
+            const bool edge2tl = is_top_left(pb, pc, false);
+            const bool edge3tl = is_top_left(pc, pa,false);
 
             const bool inside_u = u > 0 || (u == 0 && edge2tl);
             const bool inside_v = v > 0 || (v == 0 && edge3tl);
