@@ -1,6 +1,8 @@
 {
     "version": 1.0,
-    "base_path": "/path/to/rasterizer-folder",
+    "runs_per_scenario": 10,
+    "run_time": 2.0,
+    "spinup_time": 2.0,
     "scenarios": {
         "boggie": {
             "name": "Boggie",

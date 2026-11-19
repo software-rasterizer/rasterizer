@@ -127,27 +127,32 @@ if __name__ == '__main__':
         try:
             config: dict[str, Any] = load_config()
             scenarios: dict[str, Any] = config["scenarios"]
-            base_path: str = config["base_path"]  # base path for exes, ./exes if ran from root dir
+            runs_per_scenario: int = config["runs_per_scenario"]
+            run_time: int = config["run_time"]
+            spin_time: int = config["spinup_time"]
         except KeyError:
             print(f"{Fore.RED}Misformatted JSON config, exiting{Fore.RESET}")
             exit()
 
+        PROCESS_TIMEOUT = run_time
+
         if not os.path.exists(os.path.join(os.getcwd(), "samples")):
             os.mkdir(os.path.join(os.getcwd(), "samples"))
 
-        with alive_bar(len(scenarios)) as bar:
+        with alive_bar(len(scenarios) * runs_per_scenario) as bar:
             bar.text("Loading benchmarks...")
 
-            for scen in scenarios.values():
-                bar.text(f"Benchmarking scenario {scen["name"]}...")
-                output = start_model("./exes/base.exe", scen["command_args"], scen["name"])
+            for i in range(runs_per_scenario):
+                for scen in scenarios.values():
+                    bar.text(f"Benchmarking scenario {scen["name"]} (Run: {i})...")
+                    output = start_model("./exes/base.exe", scen["command_args"], scen["name"])
 
-                if not output:
-                    bar.text(f"Error benchmarking {scen["name"]}")
-                    raise Exception(f"Error benchmarking {scen["name"]}")
+                    if not output:
+                        bar.text(f"Error benchmarking {scen["name"]}")
+                        raise Exception(f"Error benchmarking {scen["name"]}")
 
-                stats = parse_output(output)
-                bar()
+                    stats = parse_output(output)
+                    bar()
 
             bar.text("Benchmarks completed.")
             print(f"{Fore.GREEN}Benchmarks finished successfully.{Fore.RESET}")
