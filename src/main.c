@@ -6,6 +6,7 @@
 #include "benchmark.h"
 #include "display.h"
 #include "line.h"
+#include "logging.h"
 #include "imgui_bridge.h"
 #include "objloader.h"
 #include "rasterizer.h"
@@ -221,6 +222,8 @@ int main(int argc, char** argv) {
     // counters
     const uint64_t freq = SDL_GetPerformanceFrequency();
     uint64_t last = SDL_GetPerformanceCounter();
+    SampleLog log;
+    log_init(&log, SAMPLE_SIZE);
 
     while (!shutdown_requested) {
         while (SDL_PollEvent(&event)) {
@@ -237,7 +240,9 @@ int main(int argc, char** argv) {
 
         // benchmarks
         const uint64_t now = SDL_GetPerformanceCounter();
-        record_frame_time((double) (now - last) * 1000.0f / freq);
+        double ft = (double) (now - last) * 1000.0f / freq;
+        record_frame_time(ft);
+        log_push(&log, ft);
         last = now;
 
         // clear display
@@ -287,10 +292,14 @@ int main(int argc, char** argv) {
     printf("avg frame time (fps): %fms (%f fps)\n", results.avg_ft, results.avg_fps);
     printf("min frame time (fps): %fms (%f fps)\n", results.min_ft, results.max_fps);
     printf("max frame time (fps): %fms (%f fps)\n", results.max_ft, results.min_fps);
+    printf("p95 frame time (fps): %fms (%f fps)\n", results.p95, 1000.f/results.p95);
+    printf("p99 frame time (fps): %fms (%f fps)\n", results.p99, 1000.f/results.p99);
     printf("triangles (tps): %zu (%f tps)\n", results.tri_count, results.avg_tps);
     printf("---- END BENCHMARKS -----\n");
     fflush(stdout);
 
+    log_save(&log, "samples/frames.csv");
+    free(log.ft);
 
     // cleanup window and renderer and quit SDL
     imgui_shutdown();
