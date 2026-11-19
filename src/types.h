@@ -124,6 +124,12 @@ typedef struct {
 
 // benchmarks
 
+// collect data for one frame
+typedef struct {
+    double ft;
+    uint64_t tris;
+} WinSample;
+
 typedef struct {
     double avg_fps;
     double avg_ft;
@@ -141,3 +147,10 @@ typedef struct {
     double current_ft;
     double current_tps;
 } BenchmarkResults;
+
+// logging
+
+typedef struct {
+    double* ft;
+    size_t count, cap;
+} SampleLog;

@@ -41,12 +41,6 @@ double get_tps() {
  * rolling window stats
  */
 
-// collect data for one frame
-typedef struct {
-    double ft;
-    uint64_t tris;
-} WinSample;
-
 static WinSample win_samples[WINDOW_CAP];  // window samples
 static uint64_t win_head;
 static uint64_t win_count;
