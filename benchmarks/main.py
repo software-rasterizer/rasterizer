@@ -58,9 +58,11 @@ def parse_output(output: str):
 
 
 
-def benchmark_worker(pid: int, name: str) -> None:
+def benchmark_worker(pid: int, name: str, spinup: float) -> None:
     cpu_samples = []
     mem_samples = []
+
+    asyncio.run(asyncio.sleep(spinup))
 
     try:
         process = psutil.Process(pid)
@@ -92,7 +94,7 @@ def benchmark_worker(pid: int, name: str) -> None:
 
 
 # start exe with command args for a model
-def start_model(exeutable_path: os.PathLike | str, args: list[str], name: str) -> str | None:
+def start_model(exeutable_path: os.PathLike | str, args: list[str], name: str, spinup: float) -> str | None:
     proc = subprocess.Popen(
         [f"{exeutable_path}", *args],
         stdout = PIPE,
@@ -103,7 +105,7 @@ def start_model(exeutable_path: os.PathLike | str, args: list[str], name: str) -
     out = None
 
     pid = proc.pid
-    thread = threading.Thread(target=benchmark_worker,args=(pid,name,))
+    thread = threading.Thread(target=benchmark_worker,args=(pid,name,spinup,))
     thread.start()
 
     try:
@@ -129,7 +131,7 @@ if __name__ == '__main__':
             scenarios: dict[str, Any] = config["scenarios"]
             runs_per_scenario: int = config["runs_per_scenario"]
             run_time: int = config["run_time"]
-            spin_time: int = config["spinup_time"]
+            spinup_time: int = config["spinup_time"]
         except KeyError:
             print(f"{Fore.RED}Misformatted JSON config, exiting{Fore.RESET}")
             exit()
@@ -144,8 +146,8 @@ if __name__ == '__main__':
 
             for i in range(runs_per_scenario):
                 for scen in scenarios.values():
-                    bar.text(f"Benchmarking scenario {scen["name"]} (Run: {i})...")
-                    output = start_model("./exes/base.exe", scen["command_args"], scen["name"])
+                    bar.text(f"Benchmarking scenario {scen["name"]} (Run: {i+1})...")
+                    output = start_model("./exes/base.exe", scen["command_args"], scen["name"], spinup_time)
 
                     if not output:
                         bar.text(f"Error benchmarking {scen["name"]}")
