@@ -5,6 +5,8 @@
 #include <string.h>
 
 
+double total_time;
+
 /*
  * tris per second
  */
@@ -14,13 +16,16 @@ double total_triangle_time; // total time
 static uint64_t pending_tris;
 
 void record_triangles(const uint64_t tris, const double time) {
-    tri_count += tris;
-    total_triangle_time += time;
-    pending_tris += tris;
+    if (total_time > SPINUP_TIME) {
+        tri_count += tris;
+        total_triangle_time += time;
+        pending_tris += tris;
+    }
+    total_time += time;
 }
 
 /*
- * Frame time and FPS
+ * Frame time, FPS and TPS
 */
 
 double ft_samples[SAMPLE_SIZE];
@@ -107,6 +112,7 @@ static double current_tps() {
 // push to sample array
 void record_frame_time(const double ft) {
     if (ft < 0.0000001) return; // inf; pending_tris kept, they roll into the next entry
+    if (total_time < SPINUP_TIME) return; // skip if warmup phase
 
     // push ft and tris to rolling windows
     win_push(ft, pending_tris);
@@ -137,6 +143,11 @@ double min_fps() {
 double max_fps() {
     return min_ft_seen < DBL_MAX ? 1000.0 / min_ft_seen : 0.0;
 }
+
+/*
+ * benchmarking calculations
+ */
+
 
 static double ft_sorted[SAMPLE_SIZE];
 static double p95_cache;

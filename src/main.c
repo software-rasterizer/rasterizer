@@ -1,3 +1,4 @@
+#include <unistd.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,6 +15,7 @@
 
 
 volatile sig_atomic_t shutdown_requested = 0;
+bool benchmarking = false;
 
 
 // helper func
@@ -48,7 +50,7 @@ void handle_movement(const bool* keystate, Transform* transform) {
 }
 
 void print_if_not_benchmarking(const char* content, ...) {
-    if (!BENCHMARKING) {
+    if (!benchmarking) {
         va_list args;
         va_start(args, content);
         vprintf(content, args);
@@ -71,21 +73,6 @@ int main(int argc, char** argv) {
     (void) signal(SIGTERM, handle_sigint);
     (void) signal(SIGINT, handle_sigint);
     (void) signal(SIGBREAK, handle_sigint); // used by py
-
-    const char* mode = argv[1];
-    constexpr char modes[] = { 'l', 't', 'm', 'h' };
-    bool valid = false;
-
-    for (int i = 0; i < sizeof modes; i++) {
-        if (*mode == modes[i]) {
-            valid = true;
-        }
-    }
-
-    if (!valid) {
-        fprintf(stderr, "Invalid command: %s\n", argv[1]);
-        show_commands();
-    }
 
     // initialize SDL
     if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -110,7 +97,6 @@ int main(int argc, char** argv) {
     }
 
     SDL_GL_SetSwapInterval(0); // disable vsync, refresh rate should not be a limit
-
     imgui_init(win, renderer);
 
     // screen & zbuffer
@@ -125,97 +111,111 @@ int main(int argc, char** argv) {
     ZBuffer* zbuffer = getZBuffer();
     init_zbuffer(zbuffer);
 
-    // model variables
+    // model variables & identity transform
     Model models[argc - 2];
     BoundingBox max_bbox = { 0 };
-
-    // identity transform, no rotations and origin at 0,0,0
     Transform transform = {
         { 0.0f, 0.0f, 0.0f },
         { 0.0f, 0.0f, 0.0f },
         { 1.0f, 1.0f, 1.0f }
     };
 
-    // switch mode
-    switch (*mode) {
-        case 'l': {
-            // render line, needs 4 additional inputs
-            if (argc < 6) {
-                fprintf(stderr, "Not enough arguments specified for line. Check help for usage\n");
-                return 1;
+    int opt;
+    char mode;
+
+    while ((opt = getopt(argc, argv, "bl:t:mh:")) != -1) {
+        int arg_count = argc-optind;
+        switch (opt) {
+            case 'l': {
+                if (arg_count < 4) {
+                    fprintf(stderr, "Not enough arguments specified for line. Check help for usage\n");
+                    return 1;
+                }
+
+                mode = 'l';
+                uint16_t line_coords[4];
+
+                while (optind < argc) {
+                    line_coords[argc-optind-1] =  strtol(argv[optind], nullptr, 10);
+                    optind++;
+                }
+
+                draw_line((Point2D){ line_coords[0], line_coords[1] }, (Point2D){ line_coords[2], line_coords[3] }, display, zbuffer);
             }
+                break;
+            case 't': {
+                if (arg_count < 6) {
+                    fprintf(stderr, "Not enough arguments specified for triangle. Check help for usage.\n");
+                    return 1;
+                }
 
-            uint16_t x1 = strtol(argv[2], nullptr, 10);
-            uint16_t y1 = strtol(argv[3], nullptr, 10);
-            uint16_t x2 = strtol(argv[4], nullptr, 10);
-            uint16_t y2 = strtol(argv[5], nullptr, 10);
-            draw_line((Point2D){ x1, y1 }, (Point2D){ x2, y2 }, display, zbuffer);
-        }
-        break;
-        case 't': {
-            // render triangle, needs 6 additional inputs
-            if (argc < 8) {
-                fprintf(stderr, "Not enough arguments specified for triangle. Check help for usage.\n");
-                return 1;
-            }
+                mode = 't';
+                uint16_t triangle_coords[6];
+                for (int i = 0; i < arg_count; i++) {
+                    triangle_coords[argc-optind-1] =  strtol(argv[optind], nullptr, 10);
+                }
 
-            const uint16_t x1 = strtol(argv[2], nullptr, 10);
-            const uint16_t y1 = strtol(argv[3], nullptr, 10);
-            const uint16_t x2 = strtol(argv[4], nullptr, 10);
-            const uint16_t y2 = strtol(argv[5], nullptr, 10);
-            const uint16_t x3 = strtol(argv[6], nullptr, 10);
-            const uint16_t y3 = strtol(argv[7], nullptr, 10);
+                optind += arg_count;
 
-            // hard coded z
-            render_triangle(
-                (RasterizerVertex){ x1, y1, 1 },
-                (RasterizerVertex){ x2, y2, 1 },
-                (RasterizerVertex){ x3, y3, 1 },
-                &(Texture){ 0 },
-                display,
-                zbuffer
-            );
-        }
-        break;
-        case 'm':
-            // render model
-            if (argc < 3) {
-                fprintf(stderr, "File name must be specified.\n");
-                return 1;
-            }
-
-            print_if_not_benchmarking("Loading meshes...\n");
-            for (int i = 0; i < argc - 2; i++) {
-                models[i] = parse_obj_file(argv[i + 2]);
-                print_if_not_benchmarking(
-                    "Loaded model #%d\n%zu vertices %zu texture points %zu normals %zu faces\n",
-                     i,
-                     models[i].mesh.pos_count,
-                     models[i].mesh.tex_count,
-                     models[i].mesh.norm_count,
-                     models[i].mesh.tri_count
+                render_triangle(
+                    (RasterizerVertex){ triangle_coords[0], triangle_coords[1], 1 },
+                    (RasterizerVertex){ triangle_coords[2], triangle_coords[3], 1 },
+                    (RasterizerVertex){ triangle_coords[4], triangle_coords[5], 1 },
+                    &(Texture){ 0 },
+                    display,
+                    zbuffer
                 );
             }
+                break;
+            case 'm': {
+                if (arg_count < 1) {
+                    fprintf(stderr, "File name must be specified.\n");
+                    return 1;
+                }
 
-            for (int i = 0; i < argc - 2; i++) {
-                max_bbox = get_max_bounding_max(&models[i].mesh, max_bbox);
+                mode = 'm';
+                print_if_not_benchmarking("Loading meshes...\n");
+
+                for (int i = 0; i < arg_count; i++) {
+                    models[i] = parse_obj_file(argv[optind + i]);
+                    print_if_not_benchmarking(
+                        "Loaded model #%d\n%zu vertices %zu texture points %zu normals %zu faces\n",
+                         i,
+                         models[i].mesh.pos_count,
+                         models[i].mesh.tex_count,
+                         models[i].mesh.norm_count,
+                         models[i].mesh.tri_count
+                    );
+                }
+
+                optind += arg_count;
+
+                for (int i = 0; i < argc - 2; i++) {
+                    max_bbox = get_max_bounding_max(&models[i].mesh, max_bbox);
+                }
+
+                for (int i = 0; i < argc - 2; i++) {
+                    render(&models[i], transform, display, zbuffer, max_bbox);
+                    print_if_not_benchmarking("Rendered %d\n", i);
+                }
+
+                print_if_not_benchmarking("Mesh loaded\n");
             }
-
-            for (int i = 0; i < argc - 2; i++) {
-                render(&models[i], transform, display, zbuffer, max_bbox);
-                print_if_not_benchmarking("Rendered %d\n", i);
-            }
-
-            print_if_not_benchmarking("Mesh loaded\n");
-
-            break;
-        case 'h':
-            show_commands();
-            return 0;
-        default:
-            fprintf(stderr, "Unknown error when parsing mode.");
-            return 1;
+                break;
+            case 'b':
+                benchmarking = true;
+                optind++;
+                break;
+            case 'h':
+                printf("Help");
+                show_commands();
+                return 0;
+            default:
+                fprintf(stderr, "Error when parsing arguments.");
+                return 1;
+        }
     }
+
 
     SDL_Event event;
 
@@ -251,7 +251,7 @@ int main(int argc, char** argv) {
         init_zbuffer(zbuffer);
 
         // render model
-        if (*mode == 'm') {
+        if (mode == 'm') {
             const bool* keystate = SDL_GetKeyboardState(nullptr);
 
             // WASD for movement, arrow keys for rotation
@@ -308,7 +308,7 @@ int main(int argc, char** argv) {
     SDL_DestroyWindow(win);
     SDL_Quit();
 
-    if (*mode == 'm') {
+    if (mode == 'm') {
         for (int i = 0; i < argc - 2; i++) {
             free_model(&models[i]);
         }
