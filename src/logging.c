@@ -28,7 +28,7 @@ int log_save(const SampleLog* log, const char* fp) {
     fputs("frame,ms\n",f);
     for (uint32_t i = 0; i < log->count; i++) {
         // log line
-        fprintf(f, "%u,%.5f\n", i, log->ft[i]);
+        fprintf(f, "%u,%.4f\n", i, log->ft[i]);
     }
     fclose(f);
     return 0;
