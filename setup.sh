@@ -8,7 +8,7 @@ chmod +x cmake-4.3.1-linux-x86_64.sh
 sudo ./cmake-4.3.1-linux-x86_64.sh --prefix=/usr/local --skip-license
 cmake --version
 
-echo "--- installing ninja for faster c compilation ---"
+echo "--- installing ninja for compilation ---"
 sudo apt-get update && sudo apt-get install -y wget unzip
 sudo wget -qO /tmp/ninja.zip https://github.com/ninja-build/ninja/releases/latest/download/ninja-linux.zip
 sudo unzip -o /tmp/ninja.zip -d /usr/local/bin/
