@@ -229,6 +229,9 @@ int main(int argc, char** argv) {
         log_init(&log, SAMPLE_SIZE);
     }
 
+    uint64_t hash;
+    bool firstFrame = true;
+
     while (!shutdown_requested) {
         while (SDL_PollEvent(&event)) {
             imgui_process_event(&event);
@@ -247,6 +250,10 @@ int main(int argc, char** argv) {
         SDL_RenderClear(renderer);
         clear_display(display);
         init_zbuffer(zbuffer);
+
+        if (firstFrame) {
+            hash = frame_hash(display, RASTERIZER_HEIGHT * RASTERIZER_WIDTH * sizeof(uint64_t));
+        }
 
         // only benchmark rendering part
         const uint64_t start = SDL_GetPerformanceCounter();
@@ -275,7 +282,6 @@ int main(int argc, char** argv) {
         } else {
             // skip first part
             if (total_time > SPINUP_TIME && !shutdown_requested) {
-                uint64_t hash = frame_hash(display, RASTERIZER_HEIGHT * RASTERIZER_WIDTH * sizeof(uint64_t));
                 log_push(&log, ft, hash);
             }
         }
