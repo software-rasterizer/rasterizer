@@ -1,12 +1,12 @@
 import asyncio
 import csv
-import json
 import multiprocessing
 import os.path
 import signal
 import subprocess
 import time
 from subprocess import CREATE_NEW_PROCESS_GROUP, PIPE, TimeoutExpired
+from typing import Any
 
 import numpy as np
 import psutil
@@ -84,7 +84,7 @@ class Benchmarker:
             )
             conn.close()
 
-    def _handle_results(self) -> None:
+    def _handle_results(self) -> dict[str, Any]:
         frames = self._load_stats_csv()
         cpu_samples, mem_samples = self.proc_samples.values()
 
@@ -110,18 +110,13 @@ class Benchmarker:
             "p99": np.percentile(mem_samples, 99),
         }
 
-        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-results.json", "w") as f:
-            json.dump(
-                {
-                    "ft": ft_stats,
-                    "cpu": cpu_stats,
-                    "mem": mem_stats
-                }, f
-            )
+        return {
+            "ft": ft_stats,
+            "cpu": cpu_stats,
+            "mem": mem_stats
+        }
 
-        return None
-
-    def start(self, executable_path: os.PathLike | str, args: list[str], spinup: float) -> None:
+    def start(self, executable_path: os.PathLike | str, args: list[str], spinup: float) -> dict[str, Any] | None:
         """
         entry method for this class, start benchmarking a process and save results
 
@@ -142,7 +137,7 @@ class Benchmarker:
         parent_conn, child_conn = multiprocessing.Pipe(duplex = False)
         bench_proc = multiprocessing.Process(
             target = Benchmarker._benchmark_worker, args = (spinup, proc.pid, child_conn,), name = "Benchmarker"
-            )
+        )
         bench_proc.start()
 
         try:
@@ -172,6 +167,10 @@ class Benchmarker:
             parent_conn.close()
 
         if proc.returncode == 0:
-            self._handle_results()
+            try:
+                results = self._handle_results()
+                return results
+            except ValueError:
+                print("Error collecting results.")
 
         return None

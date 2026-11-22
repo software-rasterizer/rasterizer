@@ -1,4 +1,6 @@
+import json
 import os.path
+import time
 from typing import Any
 
 import colorama
@@ -8,6 +10,7 @@ from colorama import Fore
 from benchmarking import Benchmarker
 from config import load_config
 from constants import get_constants
+from data import Aggregator
 
 
 colorama.init()
@@ -32,6 +35,8 @@ if __name__ == '__main__':
         if not os.path.exists(os.path.join(os.getcwd(), "samples")):
             os.mkdir(os.path.join(os.getcwd(), "samples"))
 
+        aggregator = Aggregator()
+
         # benchmark
         with alive_bar(len(scenarios) * runs_per_scenario) as bar:
             bar.text("Loading benchmarks...")
@@ -41,12 +46,21 @@ if __name__ == '__main__':
                     bar.text(f"Benchmarking scenario {scen["name"]} (Run: {i + 1})...")
 
                     benchmarker = Benchmarker()
-                    benchmarker.start("./exes/base.exe", scen["command_args"], spinup_time)
+                    results = benchmarker.start("./exes/base.exe", scen["command_args"], spinup_time)
+
+                    if not results:
+                        print(f"Benchmarks for {scen["name"]} (Run: {i + 1}) failed.")
+                    else:
+                        aggregator.record_result(i, scen["name"].lower(), results)
 
                     bar()
 
             bar.text("Benchmarks completed.")
             print(f"{Fore.GREEN}Benchmarks finished successfully.{Fore.RESET}")
+
+        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-results.json", "w") as f:
+            json.dump(aggregator.average_all(), f)
+
     except KeyboardInterrupt:
         print(f"{Fore.RED}Benchmarks canceled, results have been partially saved.{Fore.RESET}")
         exit()
