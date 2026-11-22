@@ -97,7 +97,9 @@ int main(int argc, char** argv) {
     }
 
     SDL_GL_SetSwapInterval(0); // disable vsync, refresh rate should not be a limit
-    imgui_init(win, renderer);
+    if (!benchmarking) {
+        imgui_init(win, renderer);
+    }
 
     // screen & zbuffer
     SDL_Texture* screenTexture = SDL_CreateTexture(
@@ -113,6 +115,7 @@ int main(int argc, char** argv) {
 
     // model variables & identity transform
     Model models[argc - 2];
+    int model_count = 0;
     BoundingBox max_bbox = { 0 };
     Transform transform = {
         { 0.0f, 0.0f, 0.0f },
@@ -135,9 +138,8 @@ int main(int argc, char** argv) {
                 mode = 'l';
                 uint16_t line_coords[4];
 
-                while (optind < argc) {
-                    line_coords[argc-optind-1] =  strtol(argv[optind], nullptr, 10);
-                    optind++;
+                for (int i = 0; i < arg_count; i++) {
+                    line_coords[i] =  strtol(argv[optind + i], nullptr, 10);
                 }
 
                 draw_line((Point2D){ line_coords[0], line_coords[1] }, (Point2D){ line_coords[2], line_coords[3] }, display, zbuffer);
@@ -152,7 +154,7 @@ int main(int argc, char** argv) {
                 mode = 't';
                 uint16_t triangle_coords[6];
                 for (int i = 0; i < arg_count; i++) {
-                    triangle_coords[argc-optind-1] =  strtol(argv[optind], nullptr, 10);
+                    triangle_coords[optind + i] =  strtol(argv[optind], nullptr, 10);
                 }
 
                 optind += arg_count;
@@ -177,7 +179,8 @@ int main(int argc, char** argv) {
                 print_if_not_benchmarking("Loading meshes...\n");
 
                 for (int i = 0; i < arg_count; i++) {
-                    models[i] = parse_obj_file(argv[optind + i]);
+                    models[model_count++] = parse_obj_file(argv[optind + i]);
+
                     print_if_not_benchmarking(
                         "Loaded model #%d\n%zu vertices %zu texture points %zu normals %zu faces\n",
                          i,
@@ -190,11 +193,11 @@ int main(int argc, char** argv) {
 
                 optind += arg_count;
 
-                for (int i = 0; i < argc - 2; i++) {
+                for (int i = 0; i < model_count; i++) {
                     max_bbox = get_max_bounding_max(&models[i].mesh, max_bbox);
                 }
 
-                for (int i = 0; i < argc - 2; i++) {
+                for (int i = 0; i < model_count; i++) {
                     render(&models[i], transform, display, zbuffer, max_bbox);
                     print_if_not_benchmarking("Rendered %d\n", i);
                 }
@@ -204,7 +207,6 @@ int main(int argc, char** argv) {
                 break;
             case 'b':
                 benchmarking = true;
-                optind++;
                 break;
             case 'h':
                 printf("Help");
@@ -216,14 +218,17 @@ int main(int argc, char** argv) {
         }
     }
 
-
     SDL_Event event;
 
     // counters
     const uint64_t freq = SDL_GetPerformanceFrequency();
     uint64_t last = SDL_GetPerformanceCounter();
+    double total_time = 0.0;
+
     SampleLog log;
-    log_init(&log, SAMPLE_SIZE);
+    if (benchmarking) {
+        log_init(&log, SAMPLE_SIZE);
+    }
 
     while (!shutdown_requested) {
         while (SDL_PollEvent(&event)) {
@@ -240,9 +245,19 @@ int main(int argc, char** argv) {
 
         // benchmarks
         const uint64_t now = SDL_GetPerformanceCounter();
-        double ft = (double) (now - last) * 1000.0f / freq;
-        record_frame_time(ft);
-        log_push(&log, ft);
+        double ft = (double) (now - last) * 1000.f / freq;
+        total_time += ft;
+
+        // csv if benchmarking, otherwise UI
+        if (!benchmarking) {
+            record_frame_time(ft);
+        } else {
+            // skip first part
+            if (total_time > SPINUP_TIME && !shutdown_requested) {
+                log_push(&log, ft);
+            }
+        }
+
         last = now;
 
         // clear display
@@ -254,10 +269,12 @@ int main(int argc, char** argv) {
         if (mode == 'm') {
             const bool* keystate = SDL_GetKeyboardState(nullptr);
 
-            // WASD for movement, arrow keys for rotation
-            handle_movement(keystate, &transform);
+            // handle movement whilst not benchmarking
+            if (!benchmarking) {
+                handle_movement(keystate, &transform);
+            }
 
-            for (int i = 0; i < argc - 2; i++) {
+            for (int i = 0; i < model_count; i++) {
                 render(&models[i], transform, display, zbuffer, max_bbox);
             }
         }
@@ -267,39 +284,43 @@ int main(int argc, char** argv) {
         SDL_RenderTexture(renderer, screenTexture, nullptr, nullptr);
 
         // render stats on top of the framebuffer
-        BenchmarkResults results = get_benchmarks();
-        imgui_new_frame();
+        if (!benchmarking) {
+            BenchmarkResults results = get_benchmarks();
+            imgui_new_frame();
 
-        imgui_stats_begin_at("Current (500ms)", 10, 10);
-        imgui_stats_current(results.current_fps, results.current_ft, results.current_tps);
-        imgui_stats_end();
+            imgui_stats_begin_at("Current (500ms)", 10, 10);
+            imgui_stats_current(results.current_fps, results.current_ft, results.current_tps);
+            imgui_stats_end();
 
-        imgui_stats_begin_at("Overall Performance", 10, 130);
-        imgui_stats_all(results.avg_fps, results.avg_ft, results.p95, results.p99, results.avg_tps);
-        imgui_stats_end();
+            imgui_stats_begin_at("Overall Performance", 10, 130);
+            imgui_stats_all(results.avg_fps, results.avg_ft, results.p95, results.p99, results.avg_tps);
+            imgui_stats_end();
 
-        imgui_render();
+            imgui_render();
+        }
 
         // render current frame
         SDL_RenderPresent(renderer);
     }
 
     // stats
-    BenchmarkResults results = get_benchmarks();
-    printf("\n---- START BENCHMARKS -----\n");
-    printf("Total Frames: %zu\n", results.frames);
-    printf("Benchmarks based on %zu samples:\n", results.sample_count);
-    printf("avg frame time (fps): %fms (%f fps)\n", results.avg_ft, results.avg_fps);
-    printf("min frame time (fps): %fms (%f fps)\n", results.min_ft, results.max_fps);
-    printf("max frame time (fps): %fms (%f fps)\n", results.max_ft, results.min_fps);
-    printf("p95 frame time (fps): %fms (%f fps)\n", results.p95, 1000.f/results.p95);
-    printf("p99 frame time (fps): %fms (%f fps)\n", results.p99, 1000.f/results.p99);
-    printf("triangles (tps): %zu (%f tps)\n", results.tri_count, results.avg_tps);
-    printf("---- END BENCHMARKS -----\n");
-    fflush(stdout);
-
-    log_save(&log, "samples/frames.csv");
-    free(log.ft);
+    if (!benchmarking) {
+        BenchmarkResults results = get_benchmarks();
+        printf("\n---- START BENCHMARKS -----\n");
+        printf("Total Frames: %zu\n", results.frames);
+        printf("Benchmarks based on %zu samples:\n", results.sample_count);
+        printf("avg frame time (fps): %fms (%f fps)\n", results.avg_ft, results.avg_fps);
+        printf("min frame time (fps): %fms (%f fps)\n", results.min_ft, results.max_fps);
+        printf("max frame time (fps): %fms (%f fps)\n", results.max_ft, results.min_fps);
+        printf("p95 frame time (fps): %fms (%f fps)\n", results.p95, 1000.f/results.p95);
+        printf("p99 frame time (fps): %fms (%f fps)\n", results.p99, 1000.f/results.p99);
+        printf("triangles (tps): %zu (%f tps)\n", results.tri_count, results.avg_tps);
+        printf("---- END BENCHMARKS -----\n");
+        fflush(stdout);
+    } else {
+        log_save(&log, "samples/frames.csv");
+        free(log.ft);
+    }
 
     // cleanup window and renderer and quit SDL
     imgui_shutdown();
@@ -309,7 +330,7 @@ int main(int argc, char** argv) {
     SDL_Quit();
 
     if (mode == 'm') {
-        for (int i = 0; i < argc - 2; i++) {
+        for (int i = 0; i < model_count; i++) {
             free_model(&models[i]);
         }
     }
