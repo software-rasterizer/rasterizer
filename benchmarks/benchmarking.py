@@ -1,10 +1,10 @@
 import asyncio
 import csv
 import json
+import multiprocessing
 import os.path
 import signal
 import subprocess
-import threading
 import time
 from subprocess import CREATE_NEW_PROCESS_GROUP, PIPE, TimeoutExpired
 
@@ -23,7 +23,6 @@ class Benchmarker:
             "cpu": [],
             "ram": []
         }
-        self.proc = None
         self.results = {}
 
     @staticmethod
@@ -39,16 +38,18 @@ class Benchmarker:
 
             parsed_frames = []
             for frame in frames:
-                parsed_frames.append(float(frame[1]))
+                if not frame[1].isalpha():
+                    parsed_frames.append(float(frame[1]))
 
         return parsed_frames
 
-    def _benchmark_worker(self, name: str, spinup: float) -> None:
+    @staticmethod
+    def _benchmark_worker(spinup: float, pid: int, conn) -> None:
         """
         record cpu and memory stats for benchmarking process
 
-        :param name: name of the benchmark
         :param spinup: spinup time, wait x amount before recording
+        :param conn: multiprocessing pipe conn to parent process
         :return:
         """
 
@@ -58,23 +59,30 @@ class Benchmarker:
         asyncio.run(asyncio.sleep(spinup))
 
         try:
-            process = psutil.Process(self.proc.pid)
+            process = psutil.Process(pid)
             process.cpu_percent()  # first call returns 0.0, rest will be correct
 
             while process.is_running():
-                asyncio.run(asyncio.sleep(0.05))
-                # sample rate of 20hz
+                time.sleep(0.05)
+                # sampling rate of 20hz
                 cpu = process.cpu_percent()
                 mem = process.memory_info().rss / 1024 ** 2
 
-                # record non-faulty readings
-                if cpu > 0.01: cpu_samples.append(cpu / float(constants.CORE_COUNT))
-                if mem > 0.01: mem_samples.append(mem)  # append in MB
+                # skip non-faulty readings
+                if cpu > 0.01:
+                    cpu_samples.append(cpu / float(constants.CORE_COUNT))
+                if mem > 0.01:
+                    mem_samples.append(mem)  # append in MB
         except psutil.NoSuchProcess:
             pass
         finally:
-            self.proc_samples["cpu"] = cpu_samples
-            self.proc_samples["mem"] = mem_samples
+            conn.send(
+                {
+                    "cpu": cpu_samples,
+                    "mem": mem_samples
+                }
+            )
+            conn.close()
 
     def _handle_results(self) -> None:
         frames = self._load_stats_csv()
@@ -113,41 +121,57 @@ class Benchmarker:
 
         return None
 
-    def start(self, executable_path: os.PathLike | str, args: list[str], name: str, spinup: float) -> None:
+    def start(self, executable_path: os.PathLike | str, args: list[str], spinup: float) -> None:
         """
         entry method for this class, start benchmarking a process and save results
 
         :param executable_path:
         :param args:
-        :param name:
         :param spinup:
         :return:
         """
 
-        self.proc = subprocess.Popen(
-            [f"{executable_path}", *args],
+        proc = subprocess.Popen(
+            [f"{executable_path}", "-b", *args],
             stdout = PIPE,
             stderr = PIPE,
             creationflags = CREATE_NEW_PROCESS_GROUP,
             text = True
         )
 
-        thread = threading.Thread(target = self._benchmark_worker, args = (name, spinup,))
-        thread.start()
+        parent_conn, child_conn = multiprocessing.Pipe(duplex = False)
+        bench_proc = multiprocessing.Process(
+            target = Benchmarker._benchmark_worker, args = (spinup, proc.pid, child_conn,), name = "Benchmarker"
+            )
+        bench_proc.start()
 
         try:
-            self.proc.communicate(timeout = constants.PROCESS_TIMEOUT)
+            proc.communicate(timeout = constants.PROCESS_TIMEOUT)
         except (TimeoutExpired, KeyboardInterrupt) as e:
-            self.proc.send_signal(signal.CTRL_BREAK_EVENT)
+            proc.send_signal(signal.CTRL_BREAK_EVENT)
             try:
-                self.proc.communicate(timeout = 2)
+                proc.communicate(timeout = 2)
             except TimeoutExpired:
-                self.proc.kill()
-                self.proc.communicate()
+                proc.kill()
+                proc.communicate()
+
             # pass up
             if isinstance(e, KeyboardInterrupt):
                 raise KeyboardInterrupt
+        finally:
+            # wait for process to finish up
+            bench_proc.join(timeout = 2)
 
-        self._handle_results()
+            if bench_proc.is_alive():
+                bench_proc.kill()
+                bench_proc.join()
+
+            if parent_conn.poll(1):
+                self.proc_samples = parent_conn.recv()
+
+            parent_conn.close()
+
+        if proc.returncode == 0:
+            self._handle_results()
 
         return None
