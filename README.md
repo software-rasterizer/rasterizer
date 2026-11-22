@@ -76,9 +76,9 @@ cmake --build build -j 8
 
 Boggie, Diablo3 pose and the african head are used as test models. All models were taken from https://github.com/ssloy/tinyrenderer/tree/master/obj.
 
-Diablo3: ``rasterizer.exe model ./objects/diablo3/diablo3_pose.obj``
-African Head: ``rasterizer.exe model ./objects/african_head/african_head.obj ./objects/african_head/african_head_eye_inner.obj``
-Boggie: ``rasterizer.exe model ./objects/boggie/body.obj ./objects/boggie/eyes.obj ./objects/boggie/head.obj``
+Diablo3: ``rasterizer.exe -m ./objects/diablo3/diablo3_pose.obj``
+African Head: ``rasterizer.exe -m ./objects/african_head/african_head.obj ./objects/african_head/african_head_eye_inner.obj``
+Boggie: ``rasterizer.exe -m ./objects/boggie/body.obj ./objects/boggie/eyes.obj ./objects/boggie/head.obj``
 
 # Benchmarking
 
