@@ -2,18 +2,14 @@ import asyncio
 import csv
 import json
 import os.path
-import re
 import signal
-import statistics
 import subprocess
 import threading
 import time
-from json import JSONDecodeError
 from subprocess import CREATE_NEW_PROCESS_GROUP, PIPE, TimeoutExpired
-from typing import Any
 
+import numpy as np
 import psutil
-from colorama import Fore
 
 from constants import get_constants
 
@@ -21,119 +17,137 @@ from constants import get_constants
 constants = get_constants()
 
 
-def load_config() -> dict[str, Any]:
-    try:
-        with open(os.path.join(os.getcwd(), "benchmarks", "config.json")) as f:
-            data = json.load(f)
-            print(f"{Fore.GREEN}Config loaded{Fore.RESET}")
-    except JSONDecodeError:
-        print(f"{Fore.RED}Invalid JSON provided in config.json{Fore.RESET}")
-
-    return data
-
-
-def parse_output(output: str):
-    total_frames = re.findall(r"(\d+)", output)
-    frametimes = re.findall(r"([\d.]+)ms \(([\d.]+) fps\)", output)
-    triangles = re.findall(r"([\d.]+) \(([\d.]+) tps\)", output)
-
-    return {
-        "total_frames": total_frames[0],
-        "frame_time": {
-            "avg": frametimes[0][0],
-            "min": frametimes[1][0],
-            "max": frametimes[2][0]
-        },
-        "fps": {
-            "avg": frametimes[0][1],
-            "min": frametimes[2][1],
-            "max": frametimes[1][1]
-        },
-        "triangles": {
-            "count": triangles[0][0],
-            "tps": triangles[0][1]
+class Benchmarker:
+    def __init__(self):
+        self.proc_samples = {
+            "cpu": [],
+            "ram": []
         }
-    }
+        self.proc = None
+        self.results = {}
 
+    @staticmethod
+    def _load_stats_csv():
+        """
+        load stats csv recorded by rasterizer
 
-def load_stats_csv():
-    """
+        :return:
+        """
 
-    :return:
-    """
-    with open(os.path.join(os.getcwd(), "samples", "frames.csv"), "r") as f:
-        frames = csv.reader(f)
+        with open(os.path.join(os.getcwd(), "samples", "frames.csv"), "r") as f:
+            frames = csv.reader(f)
 
-        parsed_frames = []
-        for frame in frames:
-            parsed_frames.append(float(frame[1]))
+            parsed_frames = []
+            for frame in frames:
+                parsed_frames.append(float(frame[1]))
 
-    return parsed_frames
+        return parsed_frames
 
-def benchmark_worker(pid: int, name: str, spinup: float) -> None:
-    cpu_samples = []
-    mem_samples = []
+    def _benchmark_worker(self, name: str, spinup: float) -> None:
+        """
+        record cpu and memory stats for benchmarking process
 
-    asyncio.run(asyncio.sleep(spinup))
+        :param name: name of the benchmark
+        :param spinup: spinup time, wait x amount before recording
+        :return:
+        """
 
-    try:
-        process = psutil.Process(pid)
-        process.cpu_percent()  # first call returns 0.0, rest will be correct
+        cpu_samples = []
+        mem_samples = []
 
-        while process.is_running():
-            asyncio.run(asyncio.sleep(0.05))
-            # sample rate of 20hz
-            cpu = process.cpu_percent()
-            mem = process.memory_info().rss / 1024 ** 2
-            cpu_samples.append(cpu / float(constants.CORE_COUNT))
-            mem_samples.append(mem)  # append in MB
-    except psutil.NoSuchProcess:
-        pass
-    finally:
-        cpu_mem_stats = {
-            "cpu": {
-                "avg": statistics.fmean(cpu_samples),
-                "samples": cpu_samples
-            },
-            "mem": {
-                "avg": statistics.fmean(mem_samples),
-                "samples": mem_samples
-            }
-        }
+        asyncio.run(asyncio.sleep(spinup))
 
-        with open(os.path.join(os.getcwd(), f"samples/{time.strftime("%Y%m%d-%H%M")}-{name}.json"), "w") as f:
-            json.dump(cpu_mem_stats, f)
-
-
-# start exe with command args for a model
-def start_model(exeutable_path: os.PathLike | str, args: list[str], name: str, spinup: float) -> str | None:
-    proc = subprocess.Popen(
-        [f"{exeutable_path}", *args],
-        stdout = PIPE,
-        stderr = PIPE,
-        creationflags = CREATE_NEW_PROCESS_GROUP,
-        text = True
-    )
-    out = None
-
-    pid = proc.pid
-    thread = threading.Thread(target = benchmark_worker, args = (pid, name, spinup,))
-    thread.start()
-
-    try:
-        proc.communicate(timeout = constants.PROCESS_TIMEOUT)
-    except (TimeoutExpired, KeyboardInterrupt) as e:
-        proc.send_signal(signal.CTRL_BREAK_EVENT)
         try:
-            out, err = proc.communicate(timeout = 2)
-        except TimeoutExpired:
-            proc.kill()
-            proc.communicate()
-        # pass up
-        if isinstance(e, KeyboardInterrupt):
-            raise KeyboardInterrupt
+            process = psutil.Process(self.proc.pid)
+            process.cpu_percent()  # first call returns 0.0, rest will be correct
 
-    if out is None:
+            while process.is_running():
+                asyncio.run(asyncio.sleep(0.05))
+                # sample rate of 20hz
+                cpu = process.cpu_percent()
+                mem = process.memory_info().rss / 1024 ** 2
+
+                # record non-faulty readings
+                if cpu > 0.01: cpu_samples.append(cpu / float(constants.CORE_COUNT))
+                if mem > 0.01: mem_samples.append(mem)  # append in MB
+        except psutil.NoSuchProcess:
+            pass
+        finally:
+            self.proc_samples["cpu"] = cpu_samples
+            self.proc_samples["mem"] = mem_samples
+
+    def _handle_results(self) -> None:
+        frames = self._load_stats_csv()
+        cpu_samples, mem_samples = self.proc_samples.values()
+
+        ft_stats = {
+            "avg": np.average(frames),
+            "min": np.min(frames),
+            "max": np.max(frames),
+            "p95": np.percentile(frames, 95),
+            "p99": np.percentile(frames, 99),
+        }
+        cpu_stats = {
+            "avg": np.average(cpu_samples),
+            "min": np.min(cpu_samples),
+            "max": np.max(cpu_samples),
+            "p95": np.percentile(cpu_samples, 95),
+            "p99": np.percentile(cpu_samples, 99),
+        }
+        mem_stats = {
+            "avg": np.average(mem_samples),
+            "min": np.min(mem_samples),
+            "max": np.max(mem_samples),
+            "p95": np.percentile(mem_samples, 95),
+            "p99": np.percentile(mem_samples, 99),
+        }
+
+        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-results.json", "w") as f:
+            json.dump(
+                {
+                    "ft": ft_stats,
+                    "cpu": cpu_stats,
+                    "mem": mem_stats
+                }, f
+            )
+
         return None
 
-    return out
+    def start(self, executable_path: os.PathLike | str, args: list[str], name: str, spinup: float) -> None:
+        """
+        entry method for this class, start benchmarking a process and save results
+
+        :param executable_path:
+        :param args:
+        :param name:
+        :param spinup:
+        :return:
+        """
+
+        self.proc = subprocess.Popen(
+            [f"{executable_path}", *args],
+            stdout = PIPE,
+            stderr = PIPE,
+            creationflags = CREATE_NEW_PROCESS_GROUP,
+            text = True
+        )
+
+        thread = threading.Thread(target = self._benchmark_worker, args = (name, spinup,))
+        thread.start()
+
+        try:
+            self.proc.communicate(timeout = constants.PROCESS_TIMEOUT)
+        except (TimeoutExpired, KeyboardInterrupt) as e:
+            self.proc.send_signal(signal.CTRL_BREAK_EVENT)
+            try:
+                self.proc.communicate(timeout = 2)
+            except TimeoutExpired:
+                self.proc.kill()
+                self.proc.communicate()
+            # pass up
+            if isinstance(e, KeyboardInterrupt):
+                raise KeyboardInterrupt
+
+        self._handle_results()
+
+        return None
