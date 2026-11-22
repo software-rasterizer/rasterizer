@@ -5,7 +5,8 @@ import colorama
 from alive_progress import alive_bar
 from colorama import Fore
 
-from benchmarking import load_config, load_stats_csv, start_model
+from benchmarking import load_stats_csv, start_model
+from config import load_config
 from constants import get_constants
 
 
