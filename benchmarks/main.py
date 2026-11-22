@@ -16,6 +16,8 @@ from data import Aggregator
 colorama.init()
 constants = get_constants()
 
+
+# not so great code
 if __name__ == '__main__':
     try:
         try:
