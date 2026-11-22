@@ -254,7 +254,8 @@ int main(int argc, char** argv) {
         } else {
             // skip first part
             if (total_time > SPINUP_TIME && !shutdown_requested) {
-                log_push(&log, ft);
+                uint64_t hash = frame_hash(display, RASTERIZER_HEIGHT * RASTERIZER_WIDTH * sizeof(uint64_t));
+                log_push(&log, ft, hash);
             }
         }
 
@@ -320,6 +321,7 @@ int main(int argc, char** argv) {
     } else {
         log_save(&log, "samples/frames.csv");
         free(log.ft);
+        free(log.hash);
     }
 
     // cleanup window and renderer and quit SDL
