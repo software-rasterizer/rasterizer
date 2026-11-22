@@ -253,6 +253,7 @@ int main(int argc, char** argv) {
 
         if (firstFrame) {
             hash = frame_hash(display, RASTERIZER_HEIGHT * RASTERIZER_WIDTH * sizeof(uint64_t));
+            firstFrame = false;
         }
 
         // only benchmark rendering part
