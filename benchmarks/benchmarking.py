@@ -92,6 +92,7 @@ class Benchmarker:
             "avg": np.average(frames),
             "min": np.min(frames),
             "max": np.max(frames),
+            "p50": np.percentile(frames, 50),
             "p95": np.percentile(frames, 95),
             "p99": np.percentile(frames, 99),
         }
@@ -99,6 +100,7 @@ class Benchmarker:
             "avg": np.average(cpu_samples),
             "min": np.min(cpu_samples),
             "max": np.max(cpu_samples),
+            "p50": np.percentile(cpu_samples, 50),
             "p95": np.percentile(cpu_samples, 95),
             "p99": np.percentile(cpu_samples, 99),
         }
@@ -106,6 +108,7 @@ class Benchmarker:
             "avg": np.average(mem_samples),
             "min": np.min(mem_samples),
             "max": np.max(mem_samples),
+            "p50": np.percentile(mem_samples, 50),
             "p95": np.percentile(mem_samples, 95),
             "p99": np.percentile(mem_samples, 99),
         }

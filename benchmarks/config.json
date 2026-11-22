@@ -2,7 +2,7 @@
     "version": 1.0,
     "runs_per_scenario": 10,
     "run_time": 10.0,
-    "spinup_time": 1.0,
+    "spinup_time": 1.5,
     "scenarios": {
         "boggie": {
             "name": "Boggie",

@@ -1,3 +1,5 @@
+import os
+import platform
 from typing import Any
 
 import numpy as np
@@ -20,6 +22,7 @@ class Aggregator:
         """
 
         agg_results = {}
+
         for model_id, runs in self.results.items():
             metrics = {}
 
@@ -28,7 +31,7 @@ class Aggregator:
 
                     if metric_name not in metrics:
                         metrics[metric_name] = {
-                            stat: [] for stat in ("avg", "max", "min", "p95", "p99")
+                            stat: [] for stat in ("avg", "max", "min", "p50", "p95", "p99")
                         }
 
                     for stat_name, value in stats.items():
@@ -38,12 +41,23 @@ class Aggregator:
 
             for metric, stats in metrics.items():
                 agg_results[model_id][metric] = {
-                    "avg": np.mean(stats["avg"]),
-                    "max": np.mean(stats["max"]),
-                    "min": np.mean(stats["min"]),
-                    "p95": np.mean(stats["p95"]),
-                    "p99": np.mean(stats["p99"]),
+                    "avg": np.median(stats["avg"]),
+                    "max": np.median(stats["max"]),
+                    "min": np.median(stats["min"]),
+                    "p50": np.median(stats["p50"]),
+                    "p95": np.median(stats["p95"]),
+                    "p99": np.median(stats["p99"]),
+                    "avg_cv": np.std(stats["avg"]) / np.mean(stats["avg"]),
+                    "worst_max": np.max(stats["max"]),
+                    "n_runs": len(stats["avg"])
                 }
+
+        agg_results["meta"] = {
+            "cpu_count": os.cpu_count(),
+            "cpu": platform.processor(),
+            "architecture": platform.architecture(),
+            "system": platform.system()
+        }
 
         return agg_results
 
