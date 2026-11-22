@@ -118,7 +118,7 @@ int main(int argc, char** argv) {
     int model_count = 0;
     BoundingBox max_bbox = { 0 };
     Transform transform = {
-        { 0.0f, 0.0f, 0.0f },
+        { 0.0f, 0.0f, CAMERA_Z },
         { 0.0f, 0.0f, 0.0f },
         { 1.0f, 1.0f, 1.0f }
     };

@@ -190,7 +190,7 @@ void render(
     const BoundingBox bbox
 ) {
     const float max_size = fmaxf(bbox.size.x, fmaxf(bbox.size.y, bbox.size.z));
-    const float camera_z = max_size * Z_MULTIPLIER;
+    const float camera_z = max_size;
 
     const Mat4 model_mat = model_mat4(transform);
     const Mat4 camera = camera_mat4((Vec3){ 0, 0, camera_z }, bbox.center); // constants for now

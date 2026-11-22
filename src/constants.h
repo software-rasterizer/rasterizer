@@ -3,7 +3,7 @@
 // config variables
 #define RASTERIZER_WIDTH 1280
 #define RASTERIZER_HEIGHT 720
-#define Z_MULTIPLIER 1.0f
+#define CAMERA_Z (-1.0f)
 #define M_PI 3.14159265358979323846264
 #define FONT_PATH "RobotoMono.ttf"
 
