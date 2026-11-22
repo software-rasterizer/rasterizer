@@ -7,7 +7,7 @@
         "boggie": {
             "name": "Boggie",
             "command_args": [
-                "model",
+                "-m",
                 "./objects/boggie/body.obj",
                 "./objects/boggie/eyes.obj",
                 "./objects/boggie/head.obj"
@@ -16,14 +16,14 @@
         "diablo3": {
             "name": "Diablo3",
             "command_args": [
-                "model",
+                "-m",
                 "./objects/diablo3/diablo3_pose.obj"
             ]
         },
         "head": {
             "name": "Head",
             "command_args": [
-                "model",
+                "-m",
                 "./objects/african_head/african_head.obj",
                 "./objects/african_head/african_head_eye_inner.obj"
             ]
