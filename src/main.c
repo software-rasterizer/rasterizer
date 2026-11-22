@@ -222,7 +222,6 @@ int main(int argc, char** argv) {
 
     // counters
     const uint64_t freq = SDL_GetPerformanceFrequency();
-    uint64_t last = SDL_GetPerformanceCounter();
     double total_time = 0.0;
 
     SampleLog log;
@@ -243,28 +242,14 @@ int main(int argc, char** argv) {
             }
         }
 
-        // benchmarks
-        const uint64_t now = SDL_GetPerformanceCounter();
-        double ft = (double) (now - last) * 1000.f / freq;
-        total_time += ft;
-
-        // csv if benchmarking, otherwise UI
-        if (!benchmarking) {
-            record_frame_time(ft);
-        } else {
-            // skip first part
-            if (total_time > SPINUP_TIME && !shutdown_requested) {
-                uint64_t hash = frame_hash(display, RASTERIZER_HEIGHT * RASTERIZER_WIDTH * sizeof(uint64_t));
-                log_push(&log, ft, hash);
-            }
-        }
-
-        last = now;
 
         // clear display
         SDL_RenderClear(renderer);
         clear_display(display);
         init_zbuffer(zbuffer);
+
+        // only benchmark rendering part
+        const uint64_t start = SDL_GetPerformanceCounter();
 
         // render model
         if (mode == 'm') {
@@ -277,6 +262,21 @@ int main(int argc, char** argv) {
 
             for (int i = 0; i < model_count; i++) {
                 render(&models[i], transform, display, zbuffer, max_bbox);
+            }
+        }
+
+        const uint64_t end = SDL_GetPerformanceCounter();
+        double ft = (double) (end - start) * 1000.f / freq;
+        total_time += ft;
+
+        // csv if benchmarking, otherwise UI
+        if (!benchmarking) {
+            record_frame_time(ft);
+        } else {
+            // skip first part
+            if (total_time > SPINUP_TIME && !shutdown_requested) {
+                uint64_t hash = frame_hash(display, RASTERIZER_HEIGHT * RASTERIZER_WIDTH * sizeof(uint64_t));
+                log_push(&log, ft, hash);
             }
         }
 
@@ -302,6 +302,8 @@ int main(int argc, char** argv) {
 
         // render current frame
         SDL_RenderPresent(renderer);
+
+
     }
 
     // stats
