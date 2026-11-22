@@ -151,6 +151,7 @@ typedef struct {
 // logging
 
 typedef struct {
+    uint64_t* hash;
     double* ft;
     size_t count, cap;
 } SampleLog;
