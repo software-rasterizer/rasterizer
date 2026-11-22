@@ -2,32 +2,32 @@
 
 ## Overview
 
-width: ``1024`` (see RASTERIZER_WIDTH) <br>
-height: ``512`` (see RASTERIZER_HEIGHT) <br>
+width: ``1280`` (see RASTERIZER_WIDTH) <br>
+height: ``720`` (see RASTERIZER_HEIGHT) <br>
 coordinate system: ``right-hand`` <br>
 matricies: ``row-major`` <br>
 camera: looking at negative Z
 
 ## Commands
 
-Available commands: ``line``, ``triangle``, ``model``
+General Usage: ``rasterizer.exe -flag <args>``
 
-General Usage: ``rasterizer.exe <command>``
+``-l``: draw a line<br>
+Usage: ``rasterizer.exe -l x1 y1 x2 y2``<br>
 
-``line``: draw a line<br>
-Usage: ``rasterizer.exe line x1 y1 x2 y2``<br>
+``-t``: draw a triangle<br>
+Usage: ``rasterizer.exe -t x1 y1 x2 y2 x3 y3``<br>
 
-``triangle``: draw a triangle<br>
-Usage: ``rasterizer.exe triangle x1 y1 x2 y2 x3 y3``<br>
+``-m``: render a model <br>
+Usage: ``rasterizer.exe -m <path_to_model> <path_to_model2>``<br>
 
-``model``: render a model <br>
-Usage: ``rasterizer.exe model <path_to_model>``<br>
+``-b``: enable benchmarking mode <br>
+Usage: ``rasterizer.exe -b -m <path_to_model> <path_to_model2>``<br>
 
-## Optimizations
 
-TODO
+## Installation
 
-## Install Building Tools
+Note: most of these commands depend on the system, hence they might have to be adjusted.
 
 #### Quick
 
@@ -74,8 +74,22 @@ cmake --build build -j 8
 
 # Models
 
-Boggie, Diablo3 pose and the african head are used as test models. All models were taken from https://github.com/ssloy/tinyrenderer/tree/master/obj, with the permissions from their respective creators.
+Boggie, Diablo3 pose and the african head are used as test models. All models were taken from https://github.com/ssloy/tinyrenderer/tree/master/obj.
 
 Diablo3: ``rasterizer.exe model ./objects/diablo3/diablo3_pose.obj``
 African Head: ``rasterizer.exe model ./objects/african_head/african_head.obj ./objects/african_head/african_head_eye_inner.obj``
 Boggie: ``rasterizer.exe model ./objects/boggie/body.obj ./objects/boggie/eyes.obj ./objects/boggie/head.obj``
+
+# Benchmarking
+
+### 1. Configure benchmarker
+
+Adjust the configuration in benchmarks/config.json to whatever will be benchmarked. Ensure that the spinup_time is equal to the SPINUP_TIME defined in ``constants.h``.
+
+### 2. Run the script
+
+Run the python script from the root dir using ``python benchmarks/main.py``
+
+### (Optional) 3. Analyze the results
+
+Optionally analyze the data saved in ``samples/<date_and_time>-results.json`` in a program of your choice.
