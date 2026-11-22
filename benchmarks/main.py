@@ -5,7 +5,7 @@ import colorama
 from alive_progress import alive_bar
 from colorama import Fore
 
-from benchmarking import load_stats_csv, start_model
+from benchmarking import Benchmarker
 from config import load_config
 from constants import get_constants
 
@@ -39,14 +39,10 @@ if __name__ == '__main__':
             for i in range(runs_per_scenario):
                 for scen in scenarios.values():
                     bar.text(f"Benchmarking scenario {scen["name"]} (Run: {i + 1})...")
-                    output = start_model("./exes/base.exe", scen["command_args"], scen["name"], spinup_time)
 
-                    if not output:
-                        bar.text(f"Error benchmarking {scen["name"]}")
-                        raise Exception(f"Error benchmarking {scen["name"]}")
+                    benchmarker = Benchmarker()
+                    benchmarker.start("./exes/base.exe", scen["command_args"], spinup_time)
 
-                    stats = load_stats_csv()
-                    print(stats)
                     bar()
 
             bar.text("Benchmarks completed.")
