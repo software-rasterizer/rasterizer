@@ -251,11 +251,6 @@ int main(int argc, char** argv) {
         clear_display(display);
         init_zbuffer(zbuffer);
 
-        if (firstFrame) {
-            hash = frame_hash(display, RASTERIZER_HEIGHT * RASTERIZER_WIDTH * sizeof(uint64_t));
-            firstFrame = false;
-        }
-
         // only benchmark rendering part
         const uint64_t start = SDL_GetPerformanceCounter();
 
@@ -307,10 +302,13 @@ int main(int argc, char** argv) {
             imgui_render();
         }
 
+        if (firstFrame) {
+            hash = frame_hash(display->display, RASTERIZER_HEIGHT * RASTERIZER_WIDTH * sizeof(uint64_t));
+            firstFrame = false;
+        }
+
         // render current frame
         SDL_RenderPresent(renderer);
-
-
     }
 
     // stats
