@@ -33,15 +33,19 @@ class Benchmarker:
         :return:
         """
 
+        frame_hash: str = ""
+
         with open(os.path.join(os.getcwd(), "samples", "frames.csv"), "r") as f:
             frames = csv.reader(f)
 
             parsed_frames = []
             for frame in frames:
                 if not frame[1].isalpha():
+                    if not frame_hash:
+                        frame_hash = frame[2]
                     parsed_frames.append(float(frame[1]))
 
-        return parsed_frames
+        return parsed_frames, frame_hash
 
     @staticmethod
     def _benchmark_worker(spinup: float, pid: int, conn) -> None:
@@ -85,7 +89,7 @@ class Benchmarker:
             conn.close()
 
     def _handle_results(self) -> dict[str, Any]:
-        frames = self._load_stats_csv()
+        frames, frame_hash = self._load_stats_csv()
         cpu_samples, mem_samples = self.proc_samples.values()
 
         ft_stats = {
@@ -114,6 +118,7 @@ class Benchmarker:
         }
 
         return {
+            "frame_hash": frame_hash,
             "ft": ft_stats,
             "cpu": cpu_stats,
             "mem": mem_stats

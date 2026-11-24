@@ -60,8 +60,10 @@ if __name__ == '__main__':
             bar.text("Benchmarks completed.")
             print(f"{Fore.GREEN}Benchmarks finished successfully.{Fore.RESET}")
 
+        benchmarks = aggregator.average_all()
         with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-results.json", "w") as f:
-            json.dump(aggregator.average_all(), f)
+            json.dump(benchmarks, f)
+        aggregator.to_csv(benchmarks)
 
     except KeyboardInterrupt:
         print(f"{Fore.RED}Benchmarks canceled, results have been partially saved.{Fore.RESET}")

@@ -1,5 +1,6 @@
 import os
 import platform
+import time
 from typing import Any
 
 import numpy as np
@@ -8,6 +9,27 @@ import numpy as np
 class Aggregator:
     def __init__(self):
         self.results = {}
+
+    @staticmethod
+    def to_csv(data: dict[str, Any]):
+        csvs = {
+            "ft": "model_name,avg,max,min,p50,p99,avg_cv,worst_max,n_runs\n",
+            "cpu": "model_name,avg,max,min,p50,p99,avg_cv,worst_max,n_runs\n",
+            "mem": "model_name,avg,max,min,p50,p99,avg_cv,worst_max,n_runs\n"
+        }
+
+        for model, model_stats in data.items():
+            if model == "meta": continue  # skip metadata
+            for stat, stats in model_stats.items():
+                if stat != "frame_hash":
+                    csvs[stat] += f"{model}," + ",".join(str(e) for e in stats.values()) + "\n"
+
+        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-frametime.csv", "w") as f:
+            f.write(csvs["ft"])
+        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-cpu.csv", "w") as f:
+            f.write(csvs["cpu"])
+        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-mem.csv", "w") as f:
+            f.write(csvs["mem"])
 
     def record_result(self, run_id: int, model_id: str, results: list | dict[str, Any]):
         if not model_id in self.results:
@@ -28,18 +50,29 @@ class Aggregator:
 
             for run_id, run_stats in runs.items():
                 for metric_name, stats in run_stats.items():
-
-                    if metric_name not in metrics:
+                    if metric_name not in metrics and metric_name != "frame_hash":
                         metrics[metric_name] = {
                             stat: [] for stat in ("avg", "max", "min", "p50", "p95", "p99")
                         }
 
-                    for stat_name, value in stats.items():
-                        metrics[metric_name][stat_name].append(value)
+                    # check if frame_hash matches previous runs
+                    if metric_name == "frame_hash":
+                        if metric_name not in metrics:
+                            metrics[metric_name] = []
+                        else:
+                            if len(metrics[metric_name]) > 0:
+                                if metrics[metric_name][len(metrics[metric_name])-1] != stats:
+                                    print(f"Hash mismatch on {run_id} for model {model_id}.")
+
+                        metrics[metric_name].append(stats)
+                    else:
+                        for stat_name, value in stats.items():
+                            metrics[metric_name][stat_name].append(value)
 
             agg_results[model_id] = {}
 
             for metric, stats in metrics.items():
+                if metric == "frame_hash": continue
                 agg_results[model_id][metric] = {
                     "avg": np.median(stats["avg"]),
                     "max": np.median(stats["max"]),
@@ -51,6 +84,8 @@ class Aggregator:
                     "worst_max": np.max(stats["max"]),
                     "n_runs": len(stats["avg"])
                 }
+
+            agg_results[model_id]["frame_hash"] = metrics["frame_hash"]
 
         agg_results["meta"] = {
             "cpu_count": os.cpu_count(),
