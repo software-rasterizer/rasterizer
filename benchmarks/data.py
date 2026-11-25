@@ -11,7 +11,7 @@ class Aggregator:
         self.results = {}
 
     @staticmethod
-    def to_csv(data: dict[str, Any]):
+    def to_csv(data: dict[str, Any], benchmark_name: str):
         csvs = {
             "ft": "model_name,avg,max,min,p50,p99,avg_cv,worst_max,n_runs\n",
             "cpu": "model_name,avg,max,min,p50,p99,avg_cv,worst_max,n_runs\n",
@@ -24,11 +24,11 @@ class Aggregator:
                 if stat != "frame_hash":
                     csvs[stat] += f"{model}," + ",".join(str(e) for e in stats.values()) + "\n"
 
-        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-frametime.csv", "w") as f:
+        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-{benchmark_name}-frametime.csv", "w") as f:
             f.write(csvs["ft"])
-        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-cpu.csv", "w") as f:
+        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-{benchmark_name}-cpu.csv", "w") as f:
             f.write(csvs["cpu"])
-        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-mem.csv", "w") as f:
+        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-{benchmark_name}-mem.csv", "w") as f:
             f.write(csvs["mem"])
 
     def record_result(self, run_id: int, model_id: str, results: list | dict[str, Any]):

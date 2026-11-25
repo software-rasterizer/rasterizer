@@ -3,6 +3,7 @@
     "runs_per_scenario": 10,
     "run_time": 15.0,
     "spinup_time": 1.5,
+    "executable_path": "./exes/base.exe",
     "scenarios": {
         "boggie": {
             "name": "Boggie",
@@ -26,6 +27,13 @@
                 "-m",
                 "./objects/african_head/african_head.obj",
                 "./objects/african_head/african_head_eye_inner.obj"
+            ]
+        },
+        "simple": {
+            "name": "Simple",
+            "command_args": [
+                "-m",
+                "./objects/simple/sample_model.obj"
             ]
         }
     }

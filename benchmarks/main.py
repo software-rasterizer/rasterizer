@@ -26,6 +26,7 @@ if __name__ == '__main__':
             runs_per_scenario: int = config["runs_per_scenario"]
             run_time: int = config["run_time"]
             spinup_time: int = config["spinup_time"]
+            executable_path: str = config["executable_path"]
 
         except KeyError:
             print(f"{Fore.RED}Misformatted JSON config, exiting{Fore.RESET}")
@@ -36,6 +37,8 @@ if __name__ == '__main__':
         # create samples dir
         if not os.path.exists(os.path.join(os.getcwd(), "samples")):
             os.mkdir(os.path.join(os.getcwd(), "samples"))
+
+        benchmark_name = input("Enter benchmark name: ")
 
         aggregator = Aggregator()
 
@@ -48,7 +51,7 @@ if __name__ == '__main__':
                     bar.text(f"Benchmarking scenario {scen["name"]} (Run: {i + 1})...")
 
                     benchmarker = Benchmarker()
-                    results = benchmarker.start("./exes/base.exe", scen["command_args"], spinup_time)
+                    results = benchmarker.start(executable_path, scen["command_args"], spinup_time)
 
                     if not results:
                         print(f"Benchmarks for {scen["name"]} (Run: {i + 1}) failed.")
@@ -61,9 +64,9 @@ if __name__ == '__main__':
             print(f"{Fore.GREEN}Benchmarks finished successfully.{Fore.RESET}")
 
         benchmarks = aggregator.average_all()
-        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-results.json", "w") as f:
+        with open(f"samples/{time.strftime("%Y%m%d-%H%M")}-{benchmark_name}-results.json", "w") as f:
             json.dump(benchmarks, f)
-        aggregator.to_csv(benchmarks)
+        aggregator.to_csv(benchmarks, benchmark_name)
 
     except KeyboardInterrupt:
         print(f"{Fore.RED}Benchmarks canceled, results have been partially saved.{Fore.RESET}")
