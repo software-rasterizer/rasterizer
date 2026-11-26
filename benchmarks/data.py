@@ -13,9 +13,9 @@ class Aggregator:
     @staticmethod
     def to_csv(data: dict[str, Any], benchmark_name: str):
         csvs = {
-            "ft": "model_name,avg,max,min,p50,p99,avg_cv,worst_max,n_runs\n",
-            "cpu": "model_name,avg,max,min,p50,p99,avg_cv,worst_max,n_runs\n",
-            "mem": "model_name,avg,max,min,p50,p99,avg_cv,worst_max,n_runs\n"
+            "ft": "model_name,avg,max,min,p50,p95,p99,avg_cv,worst_max,n_runs\n",
+            "cpu": "model_name,avg,max,min,p50,p95,p99,avg_cv,worst_max,n_runs\n",
+            "mem": "model_name,avg,max,min,p50,p95,p99,avg_cv,worst_max,n_runs\n"
         }
 
         for model, model_stats in data.items():
