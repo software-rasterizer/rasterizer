@@ -3,7 +3,7 @@
     "runs_per_scenario": 10,
     "run_time": 15.0,
     "spinup_time": 1.5,
-    "executable_path": "./exes/b1-o3.exe",
+    "executable_path": "./exes/b2-backface.exe",
     "scenarios": {
         "boggie": {
             "name": "Boggie",

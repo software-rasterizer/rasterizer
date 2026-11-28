@@ -34,14 +34,8 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
         (Point2D){ (int32_t) roundf(b.x), (int32_t) roundf(b.y) },
         (Point2D){ (int32_t) roundf(c.x), (int32_t) roundf(c.y) }
     );
-    // ensure this is CCW for Pineda's to work
-    if (area > 0) {
-        const RasterizerVertex temp = b;
-        b = c;
-        c = temp;
-        area = -area;
-    }
-    if (area == 0) return; // invalid/empty triangle
+    // backface culling
+    if (area >= 0) return; // invalid/empty triangle
 
     const Point2D pa = { (int32_t) roundf(a.x), (int32_t) roundf(a.y) };
     const Point2D pb = { (int32_t) roundf(b.x), (int32_t) roundf(b.y) };
