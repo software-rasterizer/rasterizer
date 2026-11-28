@@ -10,6 +10,17 @@
 #include "SDL3/SDL_timer.h"
 
 
+uint8_t inside_frustum(const Vec4 p) {
+    uint8_t inside = 0;
+    if (p.x < -p.w) inside |= 1 << 0;
+    if (p.x > p.w) inside |= 1 << 1;
+    if (p.y < -p.w) inside |= 1 << 2;
+    if (p.y > p.w) inside |= 1 << 3;
+    if (p.z < -p.w) inside |= 1 << 4;
+    if (p.z > p.w) inside |= 1 << 5;
+    return inside;
+}
+
 void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVertex c, Texture* tex, Display* display, ZBuffer* zbuffer) {
     // calculate bounding box
     int32_t minX = (int32_t) roundf(fminf(a.x, fminf(b.x, c.x)));
@@ -221,6 +232,16 @@ void render(
         const Vec4 proj0 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model_mat, model0)));
         const Vec4 proj1 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model_mat, model1)));
         const Vec4 proj2 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model_mat, model2)));
+
+        // frustum culling
+        const uint8_t oc0 = inside_frustum(proj0);
+        const uint8_t oc1 = inside_frustum(proj1);
+        const uint8_t oc2 = inside_frustum(proj2);
+
+        // all 3 are outside the same plane
+        if (oc0 & oc1 & oc2) {
+            continue;
+        }
 
         // check if any are behind camera
         if (proj0.w <= 0.01 || proj1.w <= 0.01 || proj2.w <= 0.01) {
