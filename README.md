@@ -79,6 +79,7 @@ Boggie, Diablo3 pose and the african head are used as test models. All models we
 Diablo3: ``rasterizer.exe -m ./objects/diablo3/diablo3_pose.obj``
 African Head: ``rasterizer.exe -m ./objects/african_head/african_head.obj ./objects/african_head/african_head_eye_inner.obj``
 Boggie: ``rasterizer.exe -m ./objects/boggie/body.obj ./objects/boggie/eyes.obj ./objects/boggie/head.obj``
+Simple: ``rasterizer.exe -m ./objects/simple/sample_model.obj``
 
 # Benchmarking
 
