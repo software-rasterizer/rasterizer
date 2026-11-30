@@ -3,7 +3,7 @@
     "runs_per_scenario": 10,
     "run_time": 15.0,
     "spinup_time": 1.5,
-    "executable_path": "./exes/b3-frustum-culling.exe",
+    "executable_path": "./exes/b4-precompute-matrices.exe",
     "scenarios": {
         "boggie": {
             "name": "Boggie",

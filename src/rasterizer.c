@@ -197,10 +197,12 @@ void render(
     const float max_size = fmaxf(bbox.size.x, fmaxf(bbox.size.y, bbox.size.z));
     const float camera_z = max_size;
 
+    // compute once per frame
     const Mat4 model_mat = model_mat4(transform);
     const Mat4 camera = camera_mat4((Vec3){ 0, 0, camera_z }, bbox.center); // constants for now
     const Mat4 projection = perspective_mat(M_PI / 3.0f, 16.f / 9.f, 0.01f, 100.0f); // M_PI / 3 is approx 60 deg
     const Mat4 viewport = viewport_mat4(RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
+    const Mat4 combined_matrices = mul_mat(mul_mat(model_mat, camera), projection);
 
     // benchmarks
     uint64_t tris = 0;
@@ -223,17 +225,12 @@ void render(
         const Vec4 model1 = model->mesh.positions[fi1.v - 1];
         const Vec4 model2 = model->mesh.positions[fi2.v - 1];
 
-        // go through pipeline
-        // 1. model to world
-        // 2. world to view
-        // 3. view to clip
-        // 4. clip to NDC
-        // 5. NDC to screen
-        const Vec4 proj0 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model_mat, model0)));
-        const Vec4 proj1 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model_mat, model1)));
-        const Vec4 proj2 = mul_mat_with_vec(projection, mul_mat_with_vec(camera, mul_mat_with_vec(model_mat, model2)));
+        // go through pipeline (until clip space here)
+        const Vec4 proj0 = mul_mat_with_vec(combined_matrices, model0);
+        const Vec4 proj1 = mul_mat_with_vec(combined_matrices, model1);
+        const Vec4 proj2 = mul_mat_with_vec(combined_matrices, model2);
 
-        // frustum culling
+        // frustum culling before perspective divide
         const uint8_t oc0 = inside_frustum(proj0);
         const uint8_t oc1 = inside_frustum(proj1);
         const uint8_t oc2 = inside_frustum(proj2);
