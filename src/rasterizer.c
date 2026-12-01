@@ -40,7 +40,7 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
     maxY = max16(0, min(maxY, RASTERIZER_HEIGHT - 1));
 
     // calculate area; division by 2 unnecessary
-    int64_t area = edge_function(
+    const int64_t area = edge_function(
         (Point2D){ (int32_t) roundf(a.x), (int32_t) roundf(a.y) },
         (Point2D){ (int32_t) roundf(b.x), (int32_t) roundf(b.y) },
         (Point2D){ (int32_t) roundf(c.x), (int32_t) roundf(c.y) }
@@ -52,26 +52,36 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
     const Point2D pb = { (int32_t) roundf(b.x), (int32_t) roundf(b.y) };
     const Point2D pc = { (int32_t) roundf(c.x), (int32_t) roundf(c.y) };
 
-    for (uint16_t y = minY; y <= maxY; y++) {
-        for (uint16_t x = minX; x <= maxX; x++) {
-            // barycentric coordinates
-            double u, v, w;
-            barycentric(
-                (Point2D){ x, y },
-                pa, pb, pc,
-                &u, &v, &w
-            );
+    // calculate edge steps
+    const int32_t X0 = pc.y - pb.y, Y0 = pb.x - pc.x;  // edge BC = u
+    const int32_t X1 = pa.y - pc.y, Y1 = pc.x - pa.x;  // edge CA = v
+    const int32_t X2 = pb.y - pa.y, Y2 = pa.x - pb.x;  // edge AB = w
 
+    // calculate all edges at top left of bbox
+    int32_t w0_row = X0 * (minX - pb.x) + Y0 * (minY - pb.y);
+    int32_t w1_row = X1 * (minX - pc.x) + Y1 * (minY - pc.y);
+    int32_t w2_row = X2 * (minX - pa.x) + Y2 * (minY - pa.y);
+
+    for (uint16_t y = minY; y <= maxY; y++) {
+        int32_t w0_col = w0_row;
+        int32_t w1_col = w1_row;
+        int32_t w2_col = w2_row;
+
+        for (uint16_t x = minX; x <= maxX; x++) {
             const bool edge1tl = is_top_left(pa, pb, false);
             const bool edge2tl = is_top_left(pb, pc, false);
             const bool edge3tl = is_top_left(pc, pa,false);
 
-            const bool inside_u = u > 0 || (u == 0 && edge2tl);
-            const bool inside_v = v > 0 || (v == 0 && edge3tl);
-            const bool inside_w = w > 0 || (w == 0 && edge1tl);
+            const bool inside_u = w0_col > 0 || (w0_col == 0 && edge2tl);
+            const bool inside_v = w1_col > 0 || (w1_col == 0 && edge3tl);
+            const bool inside_w = w2_col > 0 || (w2_col == 0 && edge1tl);
 
             // render if it's completely inside
             if (inside_u && inside_v && inside_w) {
+                const double u = w0_col / (double) -area;
+                const double v = w1_col / (double) -area;
+                const double w = w2_col / (double) -area;
+
                 const double z = u * a.z + v * b.z + w * c.z;
                 const double current_z = zbuffer->zbuffer[y][x];
 
@@ -93,7 +103,12 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
                      }, display, zbuffer);
                 }
             }
+
+            // move horizontally by one
+            w0_col += X0; w1_col += X1; w2_col += X2;
         }
+
+        w0_row += Y0; w1_row += Y1; w2_row += Y2;
     }
 }
 
