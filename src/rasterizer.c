@@ -66,30 +66,32 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
     const bool edge2tl = is_top_left(pb, pc, false);
     const bool edge3tl = is_top_left(pc, pa,false);
 
-    for (uint16_t y = minY; y <= maxY; y++) {
+    const double inv_area = 1.0 / (double) -area;
+    const double za = a.z * inv_area;
+    const double zb = b.z * inv_area;
+    const double zc = c.z * inv_area;
+    const double uvxa = a.uv.x * inv_area, uvya = a.uv.y * inv_area;
+    const double uvxb = b.uv.x * inv_area, uvyb = b.uv.y * inv_area;
+    const double uvxc = c.uv.x * inv_area, uvyc = c.uv.y * inv_area;
+
+    for (uint32_t y = minY; y <= maxY; y++) {
         int32_t w0_col = w0_row;
         int32_t w1_col = w1_row;
         int32_t w2_col = w2_row;
 
-        for (uint16_t x = minX; x <= maxX; x++) {
+        for (uint32_t x = minX; x <= maxX; x++) {
             const bool inside_u = w0_col > 0 || (w0_col == 0 && edge2tl);
             const bool inside_v = w1_col > 0 || (w1_col == 0 && edge3tl);
             const bool inside_w = w2_col > 0 || (w2_col == 0 && edge1tl);
 
             // render if it's completely inside
             if (inside_u && inside_v && inside_w) {
-                const double u = w0_col / (double) -area;
-                const double v = w1_col / (double) -area;
-                const double w = w2_col / (double) -area;
-
-                const double z = u * a.z + v * b.z + w * c.z;
+                const double z = (double) w0_col * za + (double) w1_col * zb + (double) w2_col * zc;
                 const double current_z = zbuffer->zbuffer[y][x];
 
                 if (z <= current_z) {
-                    const double iw = u * a.inv_w + v * b.inv_w + w * c.inv_w;
-                    const double tu = (u * a.uv.x * a.inv_w + v * b.uv.x * b.inv_w + w * c.uv.x * c.inv_w) / iw;
-                    const double tv = (u * a.uv.y * a.inv_w + v * b.uv.y * b.inv_w + w * c.uv.y * c.inv_w) / iw;
-
+                    const double tu = uvxa * (double) w0_col + uvxb * (double) w1_col + uvxc * (double) w2_col;
+                    const double tv = uvya * (double) w0_col + uvyb * (double) w1_col + uvyc * (double) w2_col;
                     const uint32_t color = tex_sample(tex, tu, tv);
 
                     put_pixel((Pixel3D){
@@ -265,9 +267,9 @@ void render(
         float inv_w2 = 1.0f / proj2.w;
 
         // 3 vertices
-        Vec4 screen0 = mul_mat_with_vec(viewport, perspective_vec(proj0));
-        Vec4 screen1 = mul_mat_with_vec(viewport, perspective_vec(proj1));
-        Vec4 screen2 = mul_mat_with_vec(viewport, perspective_vec(proj2));
+        Vec4 screen0 = mul_mat_with_vec(viewport, perspective_vec(proj0, inv_w0));
+        Vec4 screen1 = mul_mat_with_vec(viewport, perspective_vec(proj1, inv_w1));
+        Vec4 screen2 = mul_mat_with_vec(viewport, perspective_vec(proj2, inv_w2));
 
         RasterizerVertex rv0 = { screen0.x, screen0.y, screen0.z, inv_w0, tex0.x, tex0.y };
         RasterizerVertex rv1 = { screen1.x, screen1.y, screen1.z, inv_w1, tex1.x, tex1.y };

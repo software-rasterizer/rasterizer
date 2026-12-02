@@ -14,7 +14,7 @@ bool is_top_left(Point2D a, Point2D b, bool clockwise);
 Vec3 sub_vec3(Vec3 vec1, Vec3 vec2);
 float dot_vec3(Vec3 vec1, Vec3 vec2);
 Vec3 cross_vec3(Vec3 vec1,  Vec3 vec2);
-Vec4 perspective_vec(Vec4 vec1);
+Vec4 perspective_vec(Vec4 vec1, double inv_w);
 float len_vec3(Vec3 vec1);
 Vec3 normalize_vec3(Vec3 vec1);
 

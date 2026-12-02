@@ -22,9 +22,11 @@ void barycentric(const Point2D p, const Point2D a, const Point2D b, const Point2
     const int64_t area_pca = edge_function(p, c, a);
     const int64_t area_pab = edge_function(p, a, b);
 
-    *u = (double) area_pbc / (double) area_abc;
-    *v = (double) area_pca / (double) area_abc;
-    *w = (double) area_pab / (double) area_abc;
+    const double inv_area_abc = 1.0 / (double) area_abc;
+
+    *u = (double) area_pbc * inv_area_abc;
+    *v = (double) area_pca * inv_area_abc;
+    *w = (double) area_pab * inv_area_abc;
 }
 
 bool is_top_left(const Point2D a, const Point2D b, const bool clockwise) {
@@ -62,15 +64,15 @@ Vec3 cross_vec3(const Vec3 vec1, const Vec3 vec2) {
     };
 }
 
-Vec4 perspective_vec(const Vec4 vec1) {
+Vec4 perspective_vec(const Vec4 vec1, const double inv_w) {
     if (fabsf(vec1.w) < 0.0001) {
         return vec1; // w is too low
     }
 
     return (Vec4){
-        .x = vec1.x / vec1.w,
-        .y = vec1.y / vec1.w,
-        .z = vec1.z / vec1.w,
+        .x = vec1.x * inv_w,
+        .y = vec1.y * inv_w,
+        .z = vec1.z * inv_w,
         .w = 1
     };
 }
