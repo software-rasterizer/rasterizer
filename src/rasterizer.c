@@ -62,16 +62,16 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
     int32_t w1_row = X1 * (minX - pc.x) + Y1 * (minY - pc.y);
     int32_t w2_row = X2 * (minX - pa.x) + Y2 * (minY - pa.y);
 
+    const bool edge1tl = is_top_left(pa, pb, false);
+    const bool edge2tl = is_top_left(pb, pc, false);
+    const bool edge3tl = is_top_left(pc, pa,false);
+
     for (uint16_t y = minY; y <= maxY; y++) {
         int32_t w0_col = w0_row;
         int32_t w1_col = w1_row;
         int32_t w2_col = w2_row;
 
         for (uint16_t x = minX; x <= maxX; x++) {
-            const bool edge1tl = is_top_left(pa, pb, false);
-            const bool edge2tl = is_top_left(pb, pc, false);
-            const bool edge3tl = is_top_left(pc, pa,false);
-
             const bool inside_u = w0_col > 0 || (w0_col == 0 && edge2tl);
             const bool inside_v = w1_col > 0 || (w1_col == 0 && edge3tl);
             const bool inside_w = w2_col > 0 || (w2_col == 0 && edge1tl);
