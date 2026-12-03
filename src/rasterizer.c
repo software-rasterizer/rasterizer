@@ -68,9 +68,10 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
     const bool edge3tl = is_top_left(pc, pa,false);
 
     const float inv_area = 1.f / (float) -area;
-    const float za = a.z * inv_area;
-    const float zb = b.z * inv_area;
-    const float zc = c.z * inv_area;
+    // use inv_w instead since that is already saved, larger is closer
+    const float inv_wa = a.inv_w * inv_area;
+    const float inv_wb = b.inv_w * inv_area;
+    const float inv_wc = c.inv_w * inv_area;
     const float uvxa = a.uv.x * inv_area, uvya = a.uv.y * inv_area;
     const float uvxb = b.uv.x * inv_area, uvyb = b.uv.y * inv_area;
     const float uvxc = c.uv.x * inv_area, uvyc = c.uv.y * inv_area;
@@ -87,10 +88,10 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
 
             // render if it's completely inside
             if (inside_u && inside_v && inside_w) {
-                const float z = (float) w0_col * za + (float) w1_col * zb + (float) w2_col * zc;
-                const float current_z = zbuffer->zbuffer[y][x];
+                const float inv_w = (float) w0_col * inv_wa + (float) w1_col * inv_wb + (float) w2_col * inv_wc;
+                const float current_inv_w = zbuffer->zbuffer[y][x];
 
-                if (z <= current_z) {
+                if (inv_w >= current_inv_w) {
                     const float tu = uvxa * (float) w0_col + uvxb * (float) w1_col + uvxc * (float) w2_col;
                     const float tv = uvya * (float) w0_col + uvyb * (float) w1_col + uvyc * (float) w2_col;
                     const uint32_t color = tex_sample(tex, tu, tv);
@@ -98,7 +99,7 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
                     put_pixel((Pixel3D){
                         x,
                         y,
-                        z,
+                        inv_w,
                         color >> 24 & 0xff,
                         color >> 16 & 0xff,
                         color >> 8 & 0xff,
