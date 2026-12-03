@@ -7,6 +7,7 @@
 #include "textures.h"
 
 #include <math.h>
+#include <immintrin.h>
 #include "SDL3/SDL_timer.h"
 
 
@@ -66,13 +67,13 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
     const bool edge2tl = is_top_left(pb, pc, false);
     const bool edge3tl = is_top_left(pc, pa,false);
 
-    const double inv_area = 1.0 / (double) -area;
-    const double za = a.z * inv_area;
-    const double zb = b.z * inv_area;
-    const double zc = c.z * inv_area;
-    const double uvxa = a.uv.x * inv_area, uvya = a.uv.y * inv_area;
-    const double uvxb = b.uv.x * inv_area, uvyb = b.uv.y * inv_area;
-    const double uvxc = c.uv.x * inv_area, uvyc = c.uv.y * inv_area;
+    const float inv_area = 1.f / (float) -area;
+    const float za = a.z * inv_area;
+    const float zb = b.z * inv_area;
+    const float zc = c.z * inv_area;
+    const float uvxa = a.uv.x * inv_area, uvya = a.uv.y * inv_area;
+    const float uvxb = b.uv.x * inv_area, uvyb = b.uv.y * inv_area;
+    const float uvxc = c.uv.x * inv_area, uvyc = c.uv.y * inv_area;
 
     for (uint32_t y = minY; y <= maxY; y++) {
         int32_t w0_col = w0_row;
@@ -86,12 +87,12 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
 
             // render if it's completely inside
             if (inside_u && inside_v && inside_w) {
-                const double z = (double) w0_col * za + (double) w1_col * zb + (double) w2_col * zc;
-                const double current_z = zbuffer->zbuffer[y][x];
+                const float z = (float) w0_col * za + (float) w1_col * zb + (float) w2_col * zc;
+                const float current_z = zbuffer->zbuffer[y][x];
 
                 if (z <= current_z) {
-                    const double tu = uvxa * (double) w0_col + uvxb * (double) w1_col + uvxc * (double) w2_col;
-                    const double tv = uvya * (double) w0_col + uvyb * (double) w1_col + uvyc * (double) w2_col;
+                    const float tu = uvxa * (float) w0_col + uvxb * (float) w1_col + uvxc * (float) w2_col;
+                    const float tv = uvya * (float) w0_col + uvyb * (float) w1_col + uvyc * (float) w2_col;
                     const uint32_t color = tex_sample(tex, tu, tv);
 
                     put_pixel((Pixel3D){

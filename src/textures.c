@@ -51,7 +51,7 @@ void free_texture(const Texture* in) {
     free(in->pixels);
 }
 
-uint32_t tex_sample(const Texture* tex, double u, double v) {
+uint32_t tex_sample(const Texture* tex, float u, float v) {
     // u,v are [0,1]
 
     if (tex->h == 0 || tex->w == 0) {
@@ -59,11 +59,11 @@ uint32_t tex_sample(const Texture* tex, double u, double v) {
         return 0xff0000ff;
     }
 
-    u = fmax(0.0, fmin(u, 1.0));
-    v = 1.0 - fmax(0.0, fmin(v, 1.0));
+    u = fmaxf(.0f, fminf(u, 1.0f));
+    v = 1.0f - fmaxf(0.0f, fminf(v, 1.0));
 
-    const uint16_t x = (uint16_t) round((tex->w-1) * u);
-    const uint16_t y = (uint16_t) round((tex->h-1) * v);
+    const uint16_t x = (uint16_t) roundf((float)(tex->w-1) * u);
+    const uint16_t y = (uint16_t) roundf((float)(tex->h-1) * v);
 
     return tex->pixels[y * tex->w + x];
 }
