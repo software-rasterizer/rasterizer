@@ -2,6 +2,7 @@
 
 #include <float.h>
 #include <intrin.h>
+#include <string.h>
 
 // globals
 struct {
@@ -36,9 +37,6 @@ void clear_display(Display* display) {
 }
 
 void init_zbuffer(ZBuffer* zbuffer) {
-    for (int y = 0; y < RASTERIZER_HEIGHT; y++) {
-        for (int x = 0; x < RASTERIZER_WIDTH; x++) {
-            zbuffer->zbuffer[y][x] = INFINITY;
-        }
-    }
+    // depth stored as 1 over w, so 0 is same as infinity for regular z buffer
+    memset(zbuffer->zbuffer, 0, sizeof zbuffer->zbuffer);
 }
