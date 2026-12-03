@@ -53,6 +53,7 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
     const Point2D pb = { (int32_t) roundf(b.x), (int32_t) roundf(b.y) };
     const Point2D pc = { (int32_t) roundf(c.x), (int32_t) roundf(c.y) };
 
+    const uint8_t stride = 8;
     // calculate edge steps
     const int32_t X0 = pc.y - pb.y, Y0 = pb.x - pc.x;  // edge BC = u
     const int32_t X1 = pa.y - pc.y, Y1 = pc.x - pa.x;  // edge CA = v
@@ -66,6 +67,10 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
     const bool edge1tl = is_top_left(pa, pb, false);
     const bool edge2tl = is_top_left(pb, pc, false);
     const bool edge3tl = is_top_left(pc, pa,false);
+    // remove 1 from edge value if its not top left, render on TL
+    int32_t w0b = w0_row - (edge2tl ? 0 : 1);
+    int32_t w1b = w1_row - (edge3tl ? 0 : 1);
+    int32_t w2b = w2_row - (edge1tl ? 0 : 1);
 
     const float inv_area = 1.f / (float) -area;
     // use inv_w instead since that is already saved, larger is closer
@@ -76,28 +81,61 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
     const float uvxb = b.uv.x * inv_area, uvyb = b.uv.y * inv_area;
     const float uvxc = c.uv.x * inv_area, uvyc = c.uv.y * inv_area;
 
-    for (uint32_t y = minY; y <= maxY; y++) {
-        int32_t w0_col = w0_row;
-        int32_t w1_col = w1_row;
-        int32_t w2_col = w2_row;
+    // SIMD stuff
+    __m256i lane = _mm256_setr_epi32(0,1,2,3,4,5,6,7);
+    __m256i offset0 = _mm256_mullo_epi32(_mm256_set1_epi32(X0), lane); // 0, X0, 2X0, etc
+    __m256i offset1 = _mm256_mullo_epi32(_mm256_set1_epi32(X1), lane);
+    __m256i offset2 = _mm256_mullo_epi32(_mm256_set1_epi32(X2), lane);
+    // length of 8 block
+    __m256i step0 = _mm256_set1_epi32(stride * X0);
+    __m256i step1 = _mm256_set1_epi32(stride * X1);
+    __m256i step2 = _mm256_set1_epi32(stride * X2);
 
-        for (uint32_t x = minX; x <= maxX; x++) {
-            const bool inside_u = w0_col > 0 || (w0_col == 0 && edge2tl);
-            const bool inside_v = w1_col > 0 || (w1_col == 0 && edge3tl);
-            const bool inside_w = w2_col > 0 || (w2_col == 0 && edge1tl);
 
-            // render if it's completely inside
-            if (inside_u && inside_v && inside_w) {
-                const float inv_w = (float) w0_col * inv_wa + (float) w1_col * inv_wb + (float) w2_col * inv_wc;
-                const float current_inv_w = zbuffer->zbuffer[y][x];
+    for (int32_t y = minY; y <= maxY; y++) {
+        int32_t w0_batch = w0_row;
+        int32_t w1_batch = w1_row;
+        int32_t w2_batch = w2_row;
+
+        // build 8 lanes for pixels
+        __m256i e0 = _mm256_add_epi32(_mm256_set1_epi32(w0b), offset0);
+        __m256i e1 = _mm256_add_epi32(_mm256_set1_epi32(w1b), offset1);
+        __m256i e2 = _mm256_add_epi32(_mm256_set1_epi32(w2b), offset2);
+
+
+        for (int32_t x = minX; x <= maxX; x += stride) {
+            // check if anyone negative sign is there
+            __m256i neg = _mm256_or_si256(_mm256_or_si256(e0, e1), e2);
+            uint8_t sign_bits = _mm256_movemask_ps(_mm256_castsi256_ps(neg));
+            uint16_t mask = ~sign_bits & 0xFF;
+            int32_t remaining = maxX - x + 1;
+
+            if (remaining < 8) {
+                // clip to remaining
+                mask &= (1 << remaining) - 1;
+            }
+
+            while (mask) {
+                const int8_t k = __builtin_ctz(mask);
+                mask &= mask - 1;
+
+                // calculate current ws
+                const int32_t w0 = w0_batch + k * X0;
+                const int32_t w1 = w1_batch + k * X1;
+                const int32_t w2 = w2_batch + k * X2;
+                const uint32_t current_x = x + k; // current x
+
+                // render if it's completely inside
+                const float inv_w = (float) w0 * inv_wa + (float) w1 * inv_wb + (float) w2 * inv_wc;
+                const float current_inv_w = zbuffer->zbuffer[y][current_x];
 
                 if (inv_w >= current_inv_w) {
-                    const float tu = uvxa * (float) w0_col + uvxb * (float) w1_col + uvxc * (float) w2_col;
-                    const float tv = uvya * (float) w0_col + uvyb * (float) w1_col + uvyc * (float) w2_col;
+                    const float tu = uvxa * (float) w0 + uvxb * (float) w1 + uvxc * (float) w2;
+                    const float tv = uvya * (float) w0 + uvyb * (float) w1 + uvyc * (float) w2;
                     const uint32_t color = tex_sample(tex, tu, tv);
 
                     put_pixel((Pixel3D){
-                        x,
+                        current_x,
                         y,
                         inv_w,
                         color >> 24 & 0xff,
@@ -108,11 +146,17 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
                 }
             }
 
-            // move horizontally by one
-            w0_col += X0; w1_col += X1; w2_col += X2;
+
+
+            // move by 8 pixels
+            e0 = _mm256_add_epi32(e0, step0);
+            e1 = _mm256_add_epi32(e1, step1);
+            e2 = _mm256_add_epi32(e2, step2);
+            w0_batch += stride * X0; w1_batch += stride * X1; w2_batch += stride * X2;
         }
 
-        w0_row += Y0; w1_row += Y1; w2_row += Y2;
+        w0_row += Y0; w1_row += Y1; w2_row += Y2; // interpolation
+        w0b += Y0; w1b += Y1; w2b += Y2; // coverage testing
     }
 }
 
