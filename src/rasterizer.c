@@ -91,7 +91,6 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
     __m256i step1 = _mm256_set1_epi32(stride * X1);
     __m256i step2 = _mm256_set1_epi32(stride * X2);
 
-
     for (int32_t y = minY; y <= maxY; y++) {
         int32_t w0_batch = w0_row;
         int32_t w1_batch = w1_row;
@@ -101,7 +100,6 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
         __m256i e0 = _mm256_add_epi32(_mm256_set1_epi32(w0b), offset0);
         __m256i e1 = _mm256_add_epi32(_mm256_set1_epi32(w1b), offset1);
         __m256i e2 = _mm256_add_epi32(_mm256_set1_epi32(w2b), offset2);
-
 
         for (int32_t x = minX; x <= maxX; x += stride) {
             // check if anyone negative sign is there
@@ -145,8 +143,6 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
                      }, display, zbuffer);
                 }
             }
-
-
 
             // move by 8 pixels
             e0 = _mm256_add_epi32(e0, step0);

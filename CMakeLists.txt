@@ -32,3 +32,11 @@ target_include_directories(imgui PUBLIC
 target_link_libraries(imgui PUBLIC SDL3::SDL3)
 
 add_subdirectory(src)
+
+if (MSVC)
+    target_compile_options(${PROJECT_NAME} PRIVATE /arch:AVX2)
+else()
+    target_compile_options(${PROJECT_NAME} PRIVATE -mavx2 -mfma -Wa,-muse-unaligned-vector-move)
+endif()
+
+set_property(TARGET ${PROJECT_NAME} PROPERTY INTERPROCEDURAL_OPTIMIZATION ON)
