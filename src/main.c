@@ -30,6 +30,8 @@ void show_commands() {
     printf("model - Render a .obj model\n");
     printf("Usage: rasterizer model <path_to_model>\n");
     printf("Example: rasterizer model model.obj\n\n");
+    printf("-j <threads> - Number of threads (default: 1 per core). must come before -m\n");
+    printf("Example: rasterizer -j 4 -m model.obj\n\n");
     printf("help - Display this output.\n");
 }
 
@@ -126,7 +128,7 @@ int main(int argc, char** argv) {
     int opt;
     char mode;
 
-    while ((opt = getopt(argc, argv, "bl:t:mh:")) != -1) {
+    while ((opt = getopt(argc, argv, "bj:l:t:mh:")) != -1) {
         int arg_count = argc-optind;
         switch (opt) {
             case 'l': {
@@ -207,6 +209,16 @@ int main(int argc, char** argv) {
                 break;
             case 'b':
                 benchmarking = true;
+                break;
+            case 'j': {
+                // must come before -m, since -m consumes every remaining argument
+                const long threads = strtol(optarg, nullptr, 10);
+                if (threads < 1) {
+                    fprintf(stderr, "Thread count must be at least 1.\n");
+                    return 1;
+                }
+                rasterizer_set_thread_count((int) threads);
+            }
                 break;
             case 'h':
                 printf("Help");
