@@ -1,13 +1,15 @@
 #include "benchmark.h"
 #include "display.h"
 #include "gmath.h"
-#include "math.h"
 #include "rasterizer.h"
 #include "stdlib.h"
 #include "textures.h"
 
 #include <math.h>
 #include <immintrin.h>
+#include "threadpool.h"
+#include "SDL3/SDL_atomic.h"
+#include "SDL3/SDL_cpuinfo.h"
 #include "SDL3/SDL_timer.h"
 
 
@@ -22,32 +24,74 @@ uint8_t inside_frustum(const Vec4 p) {
     return inside;
 }
 
-void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVertex c, Texture* tex, Display* display, ZBuffer* zbuffer) {
+static int32_t clamp32(const int32_t v, const int32_t lo, const int32_t hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+}
+
+// get triangle bbox, write to pointers
+static bool triangle_bounds(
+    const RasterizerVertex* a,
+    const RasterizerVertex* b,
+    const RasterizerVertex* c,
+    int32_t* outMinX,
+    int32_t* outMinY,
+    int32_t* outMaxX,
+    int32_t* outMaxY,
+    int64_t* outArea
+) {
     // calculate bounding box
-    int32_t minX = (int32_t) roundf(fminf(a.x, fminf(b.x, c.x)));
-    int32_t minY = (int32_t) roundf(fminf(a.y, fminf(b.y, c.y)));
-    int32_t maxX = (int32_t) roundf(fmaxf(a.x, fmaxf(b.x, c.x)));
-    int32_t maxY = (int32_t) roundf(fmaxf(a.y, fmaxf(b.y, c.y)));
+    const int32_t minX = (int32_t) roundf(fminf(a->x, fminf(b->x, c->x)));
+    const int32_t minY = (int32_t) roundf(fminf(a->y, fminf(b->y, c->y)));
+    const int32_t maxX = (int32_t) roundf(fmaxf(a->x, fmaxf(b->x, c->x)));
+    const int32_t maxY = (int32_t) roundf(fmaxf(a->y, fmaxf(b->y, c->y)));
 
     // invalid triangle
     if (minX >= maxX || minY >= maxY || maxX < 0 || maxY < 0 || minX > RASTERIZER_WIDTH - 1 || minY > RASTERIZER_HEIGHT - 1) {
-        return;
+        return false;
     }
-
-    // clip to screen bounds
-    minX = min16(RASTERIZER_WIDTH-1, max16(minX, 0));
-    minY = min16(RASTERIZER_HEIGHT-1, max16(minY, 0));
-    maxX = max16(0, min(maxX, RASTERIZER_WIDTH - 1));
-    maxY = max16(0, min(maxY, RASTERIZER_HEIGHT - 1));
 
     // calculate area; division by 2 unnecessary
     const int64_t area = edge_function(
-        (Point2D){ (int32_t) roundf(a.x), (int32_t) roundf(a.y) },
-        (Point2D){ (int32_t) roundf(b.x), (int32_t) roundf(b.y) },
-        (Point2D){ (int32_t) roundf(c.x), (int32_t) roundf(c.y) }
+        (Point2D){ (int32_t) roundf(a->x), (int32_t) roundf(a->y) },
+        (Point2D){ (int32_t) roundf(b->x), (int32_t) roundf(b->y) },
+        (Point2D){ (int32_t) roundf(c->x), (int32_t) roundf(c->y) }
     );
     // backface culling
-    if (area >= 0) return; // invalid/empty triangle
+    if (area >= 0) return false; // invalid/empty triangle
+
+    // clip to screen bounds
+    *outMinX = clamp32(minX, 0, RASTERIZER_WIDTH - 1);
+    *outMinY = clamp32(minY, 0, RASTERIZER_HEIGHT - 1);
+    *outMaxX = clamp32(maxX, 0, RASTERIZER_WIDTH - 1);
+    *outMaxY = clamp32(maxY, 0, RASTERIZER_HEIGHT - 1);
+    *outArea = area;
+    return true;
+}
+
+// rasterize a triangle
+static void rasterize_triangle(
+    const RasterizerVertex a,
+    const RasterizerVertex b,
+    const RasterizerVertex c,
+    const Texture* tex,
+    Display* display,
+    ZBuffer* zbuffer,
+    const int32_t clipX0,
+    const int32_t clipY0,
+    const int32_t clipX1,
+    const int32_t clipY1
+) {
+    int32_t minX, minY, maxX, maxY;
+    int64_t area;
+
+    if (!triangle_bounds(&a, &b, &c, &minX, &minY, &maxX, &maxY, &area)) return;
+
+    // clip to tile
+    if (minX < clipX0) minX = clipX0;
+    if (minY < clipY0) minY = clipY0;
+    if (maxX > clipX1) maxX = clipX1;
+    if (maxY > clipY1) maxY = clipY1;
+    if (minX > maxX || minY > maxY) return;
 
     const Point2D pa = { (int32_t) roundf(a.x), (int32_t) roundf(a.y) };
     const Point2D pb = { (int32_t) roundf(b.x), (int32_t) roundf(b.y) };
@@ -156,6 +200,11 @@ void render_triangle(const RasterizerVertex a, RasterizerVertex b, RasterizerVer
     }
 }
 
+// helper for -t option
+void render_triangle(const RasterizerVertex a, const RasterizerVertex b, const RasterizerVertex c, Texture* tex, Display* display, ZBuffer* zbuffer) {
+    rasterize_triangle(a, b, c, tex, display, zbuffer, 0, 0, RASTERIZER_WIDTH - 1, RASTERIZER_HEIGHT - 1);
+}
+
 void center_bounding_box(BoundingBox* box) {
     box->center.x = (box->max.x + box->min.x) * 0.5f;
     box->center.y = (box->max.y + box->min.y) * 0.5f;
@@ -245,14 +294,236 @@ Mat4 viewport_mat4(const float width, const float height) {
     return m;
 }
 
+/*
+ * multithreaded rendering pipeline with tile bining
+ *
+ * phase A, split by triangle: every thread transforms and culls a contiguous range of triangles and drops each
+ *   survivor into the per-thread bins of all screen tiles its bounding box touches
+ * phase B, split by tile: threads grab tiles off an atomic counter and rasterize that tile's triangles, reading the
+ *   bins of thread 0, 1, 2, ... in order. Ranges are contiguous and bins are read in thread order, so every tile sees
+ *   triangles in the original submission order and output matches the original rasterizer
+ */
+
+// calculate tile count
+#define TILES_X ((RASTERIZER_WIDTH + TILE_WIDTH - 1) / TILE_WIDTH)
+#define TILES_Y ((RASTERIZER_HEIGHT + TILE_HEIGHT - 1) / TILE_HEIGHT)
+#define TILE_COUNT (TILES_X * TILES_Y)
+
+// one triangle
+typedef struct {
+    RasterizerVertex v[3];
+    const Texture* tex;
+} BinnedTriangle;
+
+typedef struct {
+    uint32_t* idx; // indices into the owning thread's triangle array
+    uint32_t count, cap;
+} Bin;
+
+typedef struct {
+    BinnedTriangle* tris;
+    size_t tri_count, tri_cap;
+    uint64_t submitted; // triangles after frustum culling
+    Bin bins[TILE_COUNT];
+} ThreadBins;
+
+typedef struct {
+    Model* models;
+    int model_count;
+    size_t tri_offsets[MAX_MODELS + 1]; // prefix sum of triangle counts, global triangle index space
+    Mat4 combined;
+    Mat4 viewport;
+    Display* display;
+    ZBuffer* zbuffer;
+    SDL_AtomicInt next_tile;
+} FrameContext;
+
+static int requested_threads = 0; // one per logical core by default, in this case 8
+static ThreadBins** thread_bins = nullptr;
+static int thread_bins_count = 0;
+
+void rasterizer_set_thread_count(const int count) {
+    requested_threads = count;
+}
+
+static void ensure_threads(void) {
+    int wanted = requested_threads > 0 ? requested_threads : SDL_GetNumLogicalCPUCores();
+    if (wanted < 1) wanted = 1;
+    if (wanted > MAX_THREADS) wanted = MAX_THREADS;
+
+    if (thread_bins != nullptr && thread_bins_count == wanted) return;
+
+    rasterizer_shutdown();
+    tp_init(wanted);
+
+    thread_bins = calloc(wanted, sizeof(ThreadBins*));
+    for (int i = 0; i < wanted; i++) {
+        thread_bins[i] = calloc(1, sizeof(ThreadBins));
+    }
+    thread_bins_count = wanted;
+}
+
+void rasterizer_shutdown(void) {
+    if (thread_bins != nullptr) {
+        for (int i = 0; i < thread_bins_count; i++) {
+            ThreadBins* tb = thread_bins[i];
+            for (int b = 0; b < TILE_COUNT; b++) free(tb->bins[b].idx);
+            free(tb->tris);
+            free(tb);
+        }
+        free(thread_bins);
+        thread_bins = nullptr;
+        thread_bins_count = 0;
+    }
+    tp_shutdown();
+}
+
+static void bin_push(Bin* bin, const uint32_t value) {
+    if (bin->count == bin->cap) {
+        bin->cap = bin->cap ? bin->cap * 2 : 256;
+        bin->idx = realloc(bin->idx, bin->cap * sizeof(uint32_t));
+    }
+    bin->idx[bin->count++] = value;
+}
+
+// phase A
+static void geometry_worker(void* ctx_ptr, const int thread_idx, const int thread_count) {
+    FrameContext* ctx = ctx_ptr;
+    ThreadBins* tb = thread_bins[thread_idx];
+
+    for (int b = 0; b < TILE_COUNT; b++) tb->bins[b].count = 0;
+    tb->tri_count = 0;
+    tb->submitted = 0;
+
+    const size_t total = ctx->tri_offsets[ctx->model_count];
+    const size_t start = total * thread_idx / thread_count;
+    const size_t end = total * (thread_idx + 1) / thread_count;
+    if (start >= end) return;
+
+    // worst case all triangles survive
+    if (tb->tri_cap < end - start) {
+        tb->tri_cap = end - start;
+        tb->tris = realloc(tb->tris, tb->tri_cap * sizeof(BinnedTriangle));
+    }
+
+    const Mat4 combined = ctx->combined;
+    const Mat4 viewport = ctx->viewport;
+
+    for (int m = 0; m < ctx->model_count; m++) {
+        const size_t model_start = ctx->tri_offsets[m];
+        const size_t model_end = ctx->tri_offsets[m + 1];
+        if (model_end <= start || model_start >= end) continue;
+
+        const Model* model = &ctx->models[m];
+        const size_t first = (start > model_start ? start : model_start) - model_start;
+        const size_t last = (end < model_end ? end : model_end) - model_start;
+
+        // 3 fis per triangle
+        for (size_t tri = first; tri < last; tri++) {
+            const size_t t = tri * 3;
+
+            // grab face indices
+            const FaceIndex fi0 = model->mesh.triangles[t];
+            const FaceIndex fi1 = model->mesh.triangles[t + 1];
+            const FaceIndex fi2 = model->mesh.triangles[t + 2];
+
+            const Vec3 tex0 = fi0.vt != 0 ? model->mesh.textureCoords[fi0.vt - 1] : (Vec3){ 0 };
+            const Vec3 tex1 = fi1.vt != 0 ? model->mesh.textureCoords[fi1.vt - 1] : (Vec3){ 0 };
+            const Vec3 tex2 = fi2.vt != 0 ? model->mesh.textureCoords[fi2.vt - 1] : (Vec3){ 0 };
+
+            // model space, 1-based index
+            const Vec4 model0 = model->mesh.positions[fi0.v - 1];
+            const Vec4 model1 = model->mesh.positions[fi1.v - 1];
+            const Vec4 model2 = model->mesh.positions[fi2.v - 1];
+
+            // go through pipeline (until clip space here)
+            const Vec4 proj0 = mul_mat_with_vec(combined, model0);
+            const Vec4 proj1 = mul_mat_with_vec(combined, model1);
+            const Vec4 proj2 = mul_mat_with_vec(combined, model2);
+
+            // frustum culling before perspective divide; all 3 are outside the same plane
+            if (inside_frustum(proj0) & inside_frustum(proj1) & inside_frustum(proj2)) {
+                continue;
+            }
+
+            // check if any are behind camera
+            if (proj0.w <= 0.01 || proj1.w <= 0.01 || proj2.w <= 0.01) {
+                continue;
+            }
+
+            const float inv_w0 = 1.0f / proj0.w;
+            const float inv_w1 = 1.0f / proj1.w;
+            const float inv_w2 = 1.0f / proj2.w;
+
+            // 3 vertices
+            const Vec4 screen0 = mul_mat_with_vec(viewport, perspective_vec(proj0, inv_w0));
+            const Vec4 screen1 = mul_mat_with_vec(viewport, perspective_vec(proj1, inv_w1));
+            const Vec4 screen2 = mul_mat_with_vec(viewport, perspective_vec(proj2, inv_w2));
+
+            const RasterizerVertex rv0 = { screen0.x, screen0.y, screen0.z, inv_w0, tex0.x, tex0.y };
+            const RasterizerVertex rv1 = { screen1.x, screen1.y, screen1.z, inv_w1, tex1.x, tex1.y };
+            const RasterizerVertex rv2 = { screen2.x, screen2.y, screen2.z, inv_w2, tex2.x, tex2.y };
+            tb->submitted++;
+
+            // discard invalid triangles (backface or too small)
+            int32_t minX, minY, maxX, maxY;
+            int64_t area;
+            if (!triangle_bounds(&rv0, &rv1, &rv2, &minX, &minY, &maxX, &maxY, &area)) {
+                continue;
+            }
+
+            const uint32_t local = (uint32_t) tb->tri_count++;
+            tb->tris[local] = (BinnedTriangle){ { rv0, rv1, rv2 }, &model->diffuse };
+
+            const int32_t tx0 = minX / TILE_WIDTH, tx1 = maxX / TILE_WIDTH;
+            const int32_t ty0 = minY / TILE_HEIGHT, ty1 = maxY / TILE_HEIGHT;
+            for (int32_t ty = ty0; ty <= ty1; ty++) {
+                for (int32_t tx = tx0; tx <= tx1; tx++) {
+                    bin_push(&tb->bins[ty * TILES_X + tx], local);
+                }
+            }
+        }
+    }
+}
+
+// phase B
+static void raster_task(void* ctx_ptr, const int thread_idx, const int thread_count) {
+    (void) thread_idx;
+    FrameContext* ctx = ctx_ptr;
+
+    for (;;) {
+        const int tile = SDL_AddAtomicInt(&ctx->next_tile, 1);
+        if (tile >= TILE_COUNT) break;
+
+        const int32_t x0 = (tile % TILES_X) * TILE_WIDTH;
+        const int32_t y0 = (tile / TILES_X) * TILE_HEIGHT;
+        const int32_t x1 = clamp32(x0 + TILE_WIDTH - 1, 0, RASTERIZER_WIDTH - 1);
+        const int32_t y1 = clamp32(y0 + TILE_HEIGHT - 1, 0, RASTERIZER_HEIGHT - 1);
+
+        // submission order: thread 0's triangles first, then thread 1's, ...
+        for (int t = 0; t < thread_count; t++) {
+            const ThreadBins* tb = thread_bins[t];
+            const Bin* bin = &tb->bins[tile];
+            for (uint32_t i = 0; i < bin->count; i++) {
+                const BinnedTriangle* bt = &tb->tris[bin->idx[i]];
+                rasterize_triangle(bt->v[0], bt->v[1], bt->v[2], bt->tex, ctx->display, ctx->zbuffer, x0, y0, x1, y1);
+            }
+        }
+    }
+}
+
 // rendering pipeline
 void render(
-    Model* model,
+    Model* models,
+    const int model_count,
     const Transform transform,
     Display* display,
     ZBuffer* zbuffer,
     const BoundingBox bbox
 ) {
+    if (model_count <= 0) return;
+    ensure_threads();
+
     const float max_size = fmaxf(bbox.size.x, fmaxf(bbox.size.y, bbox.size.z));
     const float camera_z = max_size;
 
@@ -260,68 +531,33 @@ void render(
     const Mat4 model_mat = model_mat4(transform);
     const Mat4 camera = camera_mat4((Vec3){ 0, 0, camera_z }, bbox.center); // constants for now
     const Mat4 projection = perspective_mat(M_PI / 3.0f, 16.f / 9.f, 0.01f, 100.0f); // M_PI / 3 is approx 60 deg
-    const Mat4 viewport = viewport_mat4(RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
-    const Mat4 combined_matrices = mul_mat(mul_mat(model_mat, camera), projection);
+
+    static FrameContext ctx; // allocate on the heap
+    ctx.models = models;
+    ctx.model_count = model_count > MAX_MODELS ? MAX_MODELS : model_count;
+    ctx.combined = mul_mat(mul_mat(model_mat, camera), projection);
+    ctx.viewport = viewport_mat4(RASTERIZER_WIDTH, RASTERIZER_HEIGHT);
+    ctx.display = display;
+    ctx.zbuffer = zbuffer;
+    ctx.tri_offsets[0] = 0;
+    for (int m = 0; m < ctx.model_count; m++) {
+        ctx.tri_offsets[m + 1] = ctx.tri_offsets[m] + models[m].mesh.tri_count / 3;
+    }
+    SDL_SetAtomicInt(&ctx.next_tile, 0);
 
     // benchmarks
-    uint64_t tris = 0;
     const uint64_t freq = SDL_GetPerformanceFrequency();
     const uint64_t start = SDL_GetPerformanceCounter();
 
-    // 3 fis per triangle
-    for (int t = 0; t < model->mesh.tri_count; t += 3) {
-        // grab face indices
-        const FaceIndex fi0 = model->mesh.triangles[t];
-        const FaceIndex fi1 = model->mesh.triangles[t + 1];
-        const FaceIndex fi2 = model->mesh.triangles[t + 2];
-
-        const Vec3 tex0 = fi0.vt != 0 ? model->mesh.textureCoords[fi0.vt - 1] : (Vec3){ 0 };
-        const Vec3 tex1 = fi1.vt != 0 ? model->mesh.textureCoords[fi1.vt - 1] : (Vec3){ 0 };
-        const Vec3 tex2 = fi2.vt != 0 ? model->mesh.textureCoords[fi2.vt - 1] : (Vec3){ 0 };
-
-        // model space, 1-based index
-        const Vec4 model0 = model->mesh.positions[fi0.v - 1];
-        const Vec4 model1 = model->mesh.positions[fi1.v - 1];
-        const Vec4 model2 = model->mesh.positions[fi2.v - 1];
-
-        // go through pipeline (until clip space here)
-        const Vec4 proj0 = mul_mat_with_vec(combined_matrices, model0);
-        const Vec4 proj1 = mul_mat_with_vec(combined_matrices, model1);
-        const Vec4 proj2 = mul_mat_with_vec(combined_matrices, model2);
-
-        // frustum culling before perspective divide
-        const uint8_t oc0 = inside_frustum(proj0);
-        const uint8_t oc1 = inside_frustum(proj1);
-        const uint8_t oc2 = inside_frustum(proj2);
-
-        // all 3 are outside the same plane
-        if (oc0 & oc1 & oc2) {
-            continue;
-        }
-
-        // check if any are behind camera
-        if (proj0.w <= 0.01 || proj1.w <= 0.01 || proj2.w <= 0.01) {
-            continue;
-        }
-
-        float inv_w0 = 1.0f / proj0.w;
-        float inv_w1 = 1.0f / proj1.w;
-        float inv_w2 = 1.0f / proj2.w;
-
-        // 3 vertices
-        Vec4 screen0 = mul_mat_with_vec(viewport, perspective_vec(proj0, inv_w0));
-        Vec4 screen1 = mul_mat_with_vec(viewport, perspective_vec(proj1, inv_w1));
-        Vec4 screen2 = mul_mat_with_vec(viewport, perspective_vec(proj2, inv_w2));
-
-        RasterizerVertex rv0 = { screen0.x, screen0.y, screen0.z, inv_w0, tex0.x, tex0.y };
-        RasterizerVertex rv1 = { screen1.x, screen1.y, screen1.z, inv_w1, tex1.x, tex1.y };
-        RasterizerVertex rv2 = { screen2.x, screen2.y, screen2.z, inv_w2, tex2.x, tex2.y };
-
-        render_triangle(rv0, rv1, rv2, &model->diffuse, display, zbuffer);
-        tris++;
-    }
+    // first transform then rasterize
+    tp_run(geometry_worker, &ctx);
+    tp_run(raster_task, &ctx);
 
     const uint64_t end = SDL_GetPerformanceCounter();
-    double total_time = (double) (end - start) * 1000.0f / freq;
+
+    uint64_t tris = 0;
+    for (int t = 0; t < thread_bins_count; t++) tris += thread_bins[t]->submitted;
+
+    const double total_time = (double) (end - start) * 1000.0f / freq;
     record_triangles(tris, total_time);
 }

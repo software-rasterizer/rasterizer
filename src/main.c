@@ -199,10 +199,8 @@ int main(int argc, char** argv) {
                     max_bbox = get_max_bounding_max(&models[i].mesh, max_bbox);
                 }
 
-                for (int i = 0; i < model_count; i++) {
-                    render(&models[i], transform, display, zbuffer, max_bbox);
-                    print_if_not_benchmarking("Rendered %d\n", i);
-                }
+                render(models, model_count, transform, display, zbuffer, max_bbox);
+                print_if_not_benchmarking("Rendered %d models\n", model_count);
 
                 print_if_not_benchmarking("Mesh loaded\n");
             }
@@ -275,9 +273,7 @@ int main(int argc, char** argv) {
                 handle_movement(keystate, &transform);
             }
 
-            for (int i = 0; i < model_count; i++) {
-                render(&models[i], transform, display, zbuffer, max_bbox);
-            }
+            render(models, model_count, transform, display, zbuffer, max_bbox);
         }
 
         const uint64_t end = SDL_GetPerformanceCounter();
@@ -343,7 +339,8 @@ int main(int argc, char** argv) {
         free(log.hash);
     }
 
-    // cleanup window and renderer and quit SDL
+    // cleanup worker threads, window and renderer and quit SDL
+    rasterizer_shutdown();
     imgui_shutdown();
     SDL_DestroyTexture(screenTexture);
     SDL_DestroyRenderer(renderer);
