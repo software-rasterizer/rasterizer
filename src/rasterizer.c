@@ -487,7 +487,7 @@ static void geometry_worker(void* ctx_ptr, const int thread_idx, const int threa
 }
 
 // phase B
-static void raster_task(void* ctx_ptr, const int thread_idx, const int thread_count) {
+static void rasterization_worker(void* ctx_ptr, const int thread_idx, const int thread_count) {
     (void) thread_idx;
     FrameContext* ctx = ctx_ptr;
 
@@ -551,7 +551,7 @@ void render(
 
     // first transform then rasterize
     tp_run(geometry_worker, &ctx);
-    tp_run(raster_task, &ctx);
+    tp_run(rasterization_worker, &ctx);
 
     const uint64_t end = SDL_GetPerformanceCounter();
 
