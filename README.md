@@ -1,12 +1,19 @@
 # Rasterizer
 
+Software Rasterizer written in C. Supports .obj loading with TGA textures named the same way as the model, with a `_diffuse` suffix. (e.g. `diablo3_diffuse.tga`).
+
+Every branch adds an additional optimization, with b10-multithreading being the most optimized version and b0 being the baseline.
+
 ## Overview
 
 width: ``1280`` (see RASTERIZER_WIDTH) <br>
 height: ``720`` (see RASTERIZER_HEIGHT) <br>
 coordinate system: ``right-hand`` <br>
-matricies: ``row-major`` <br>
-camera: looking at negative Z
+matrices: ``row-major`` <br>
+camera: looking at negative Z<br><br>
+NDC: [-1,1] (OpenGL convention)<br>
+Screen space: (0,0) top left<br>
+Projection: OpenGL perspective matrix with 60° FOV, 16:9 aspect, 0.01 near and 100 far.
 
 ## Commands
 
@@ -76,9 +83,9 @@ cmake --build build -j 8
 
 Boggie, Diablo3 pose and the african head are used as test models. All models were taken from https://github.com/ssloy/tinyrenderer/tree/master/obj.
 
-Diablo3: ``rasterizer.exe -m ./objects/diablo3/diablo3_pose.obj``
-African Head: ``rasterizer.exe -m ./objects/african_head/african_head.obj ./objects/african_head/african_head_eye_inner.obj``
-Boggie: ``rasterizer.exe -m ./objects/boggie/body.obj ./objects/boggie/eyes.obj ./objects/boggie/head.obj``
+Diablo3: ``rasterizer.exe -m ./objects/diablo3/diablo3_pose.obj``<br>
+African Head: ``rasterizer.exe -m ./objects/african_head/african_head.obj ./objects/african_head/african_head_eye_inner.obj``<br>
+Boggie: ``rasterizer.exe -m ./objects/boggie/body.obj ./objects/boggie/eyes.obj ./objects/boggie/head.obj``<br>
 
 # Benchmarking
 
